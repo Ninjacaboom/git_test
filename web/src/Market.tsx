@@ -19,15 +19,10 @@ import { compsFor, listingsFor } from './comps';
 import LotCard from './LotCard';
 import PriceGuide from './PriceGuide';
 import SquadRequests from './SquadRequests';
+import MarketFilters from './MarketFilters';
+import { NO_FILTERS, applyFilters, type Filters } from './marketFilters';
 
 type Tab = 'public' | 'squadron' | 'mine' | 'support' | 'prices';
-
-const KINDS: { id: LotKind | 'all'; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'WTS', label: 'WTS' },
-  { id: 'WTB', label: 'WTB' },
-  { id: 'WTT', label: 'WTT' },
-];
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'public', label: 'Public market' },
@@ -49,7 +44,7 @@ export default function Market({ current, members, squadrons }: Props) {
   const [lots, setLots] = useState<Lot[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [kindFilter, setKindFilter] = useState<LotKind | 'all'>('all');
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
 
   const reload = useCallback(() => {
     getLots()
@@ -64,7 +59,7 @@ export default function Market({ current, members, squadrons }: Props) {
 
   const visible = useMemo(() => {
     if (!lots) return [];
-    const byKind = kindFilter === 'all' ? lots : lots.filter((l) => l.kind === kindFilter);
+    const byKind = lots;
     switch (tab) {
       case 'public':
         return byKind.filter((l) => l.stage === 'Public');
@@ -78,7 +73,7 @@ export default function Market({ current, members, squadrons }: Props) {
       case 'mine':
         return current ? byKind.filter((l) => l.ownerKind === 'member' && l.ownerId === current.id) : [];
     }
-  }, [lots, tab, current, kindFilter]);
+  }, [lots, tab, current]);
 
   // A squadron commander also sees their members' WTBs, to approve or decline financial support.
   const myCommandedSquadrons = squadrons.filter((s) => s.commanderMemberId && s.commanderMemberId === current?.id).map((s) => s.id);
@@ -93,6 +88,12 @@ export default function Market({ current, members, squadrons }: Props) {
     l.ownerKind === 'squadron'
       ? (squadrons.find((s) => s.id === l.ownerId)?.name ?? l.ownerId)
       : memberName(l.ownerId);
+
+  const results = useMemo(
+    () => applyFilters(visible, filters, { member: memberName, owner: ownerName }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visible, filters, members, squadrons],
+  );
 
   return (
     <section className="market">
@@ -123,22 +124,7 @@ export default function Market({ current, members, squadrons }: Props) {
         </button>
       </div>
 
-      {tab !== 'prices' && tab !== 'support' && (
-        <div className="kind-filter" role="group" aria-label="Post type">
-          {KINDS.map((k) => (
-            <button
-              key={k.id}
-              type="button"
-              aria-pressed={kindFilter === k.id}
-              className={kindFilter === k.id ? 'on' : undefined}
-              onClick={() => setKindFilter(k.id)}
-              title={k.id === 'WTS' ? 'Want to sell' : k.id === 'WTB' ? 'Want to buy' : k.id === 'WTT' ? 'Want to trade' : undefined}
-            >
-              {k.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {tab !== 'prices' && tab !== 'support' && <MarketFilters filters={filters} onChange={setFilters} lots={visible} shown={results.length} />}
 
       {showForm && current && (
         <ListForm
@@ -158,8 +144,8 @@ export default function Market({ current, members, squadrons }: Props) {
       )}
 
       {tab !== 'prices' && tab !== 'support' && lots === null && !error && <p className="muted">Loading…</p>}
-      {tab !== 'prices' && tab !== 'support' && lots !== null && visible.length === 0 && (tab === 'public' || current) && (
-        <p className="muted">Nothing here yet.</p>
+      {tab !== 'prices' && tab !== 'support' && lots !== null && results.length === 0 && (tab === 'public' || current) && (
+        <p className="muted">{visible.length === 0 ? 'Nothing here yet.' : 'No posts match these filters.'}</p>
       )}
 
       {tab === 'prices' && <PriceGuide />}
@@ -168,7 +154,7 @@ export default function Market({ current, members, squadrons }: Props) {
       )}
 
       <div className="lot-grid">
-        {visible.map((l) => (
+        {results.map((l) => (
           <LotCard key={l.id} lot={l} ownerName={ownerName(l)} madeBy={memberName(l.madeByMemberId)} />
         ))}
       </div>
