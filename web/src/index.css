@@ -2715,7 +2715,6 @@ select {
 
 body::after {
   background:
-    var(--dots),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at 50% 0%, rgba(20, 60, 110, 0.35), transparent 60%),
     rgba(3, 9, 18, 0.72);
@@ -3159,4 +3158,22 @@ button.list-row {
 
 .dl.hot {
   color: #ff6b6b;
+}
+
+/* The + pattern lives only inside the frame (same inset and corners as .hud-frame). */
+html::after {
+  content: '';
+  position: fixed;
+  inset: 20px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 40px;
+  background: var(--dots);
+}
+
+@media (max-width: 800px) {
+  html::after {
+    inset: 6px;
+    border-radius: 18px;
+  }
 }
