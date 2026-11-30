@@ -3320,3 +3320,24 @@ html::after {
 .picked button { margin-left: 0.5rem; }
 .embedded-detail { margin: 0.6rem 0 1rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
 .embedded-detail .detail { padding: 0; }
+
+/* Crafted item picked: form on the left, the item's sliders and stats on the right, so nothing needs scrolling. */
+@media (min-width: 1000px) {
+  .list-form.wide {
+    display: grid;
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  .list-form.wide > * { grid-column: 1; }
+  .list-form.wide > .embedded-detail {
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    margin: 0;
+    padding: 0 0 0 1.5rem;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+  .embedded-detail .detail h2 { font-size: 1.2rem; margin: 0; }
+  .embedded-detail .slots { grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+}

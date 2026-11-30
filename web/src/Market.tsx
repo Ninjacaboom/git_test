@@ -279,7 +279,7 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
   }
 
   return (
-    <form className="list-form" onSubmit={submit}>
+    <form className={`list-form${picked && source === 'catalogue' ? ' wide' : ''}`} onSubmit={submit}>
       <div className="form-title">Post as {member.name}</div>
 
       <div className="kind-filter" role="group" aria-label="Post type">
