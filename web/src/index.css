@@ -3318,3 +3318,5 @@ html::after {
 .mf-count { margin-left: auto; }
 .use-qualities { margin: 0.6rem 0; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .picked button { margin-left: 0.5rem; }
+.embedded-detail { margin: 0.6rem 0 1rem; padding-top: 0.6rem; border-top: 1px solid var(--border); }
+.embedded-detail .detail { padding: 0; }

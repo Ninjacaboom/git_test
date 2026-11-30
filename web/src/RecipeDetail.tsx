@@ -11,11 +11,12 @@ type Props = {
   /** Who the site is being viewed as; orders are posted as this member. */
   member: Member | null;
   onViewMarket: () => void;
-  /** When set (used by the market's new-post form) the order panel is replaced by a button that hands back the chosen qualities. */
-  onUse?: (qualities: Record<string, number>) => void;
+  /** Used inside the market's new-post form: no order panel, and the chosen qualities are reported as they change. */
+  embedded?: boolean;
+  onQualities?: (qualities: Record<string, number>) => void;
 };
 
-export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket, onUse }: Props) {
+export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket, embedded, onQualities }: Props) {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Where each slider thumb is. The quality actually used is worked out from it (see `qualities`).
@@ -49,6 +50,12 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
   }, [recipe, positions]);
   // Only changes when a quality really changes, so dragging inside one section asks for nothing new.
   const qualitiesKey = JSON.stringify(qualities);
+
+  // Tell the new-post form which qualities are chosen, whenever they really change.
+  useEffect(() => {
+    if (recipe) onQualities?.(qualities);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recipe, qualitiesKey]);
 
   // Ask the backend for the stat changes whenever the quality choices change.
   // The short delay stops a request per pixel while a slider is being dragged.
@@ -113,16 +120,7 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
       <h2>{recipe.name}</h2>
       <p className="meta">{meta.join(' · ')}</p>
       <p className="meta">Craft time: {formatDuration(recipe.craftTimeSeconds)}</p>
-      {onUse ? (
-        <div className="use-qualities">
-          <button type="button" className="hud-btn primary" onClick={() => onUse(qualities)}>
-            Use these qualities in my post
-          </button>
-          <span className="muted"> Set the slider for each material, check the stats, then use them.</span>
-        </div>
-      ) : (
-        <OrderPanel recipe={recipe} qualities={qualities} member={member} onViewMarket={onViewMarket} />
-      )}
+      {!embedded && <OrderPanel recipe={recipe} qualities={qualities} member={member} onViewMarket={onViewMarket} />}
 
       <div className="stat-panels">
       {itemStats.length > 0 && (
