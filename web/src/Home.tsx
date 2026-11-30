@@ -117,7 +117,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
           <div className="hud-panel list">
             {newest.length === 0 && <p className="muted">Nothing listed yet.</p>}
             {newest.map((l) => (
-              <div key={l.id} className="list-row">
+              <div key={l.id} className="hud-row">
                 <small>{l.kind}</small>
                 <b>{l.itemName}</b>
                 <span className="muted">{l.quality ? `${l.quality}Q` : ''}</span>
@@ -146,8 +146,8 @@ export default function Home({ current, members, squadrons, go }: Props) {
 
           <Label text="// FOUNDRY" action="CATALOGUE" onAction={() => go('catalogue')} />
           <div className="hud-panel list">
-            <button type="button" className="list-row link" onClick={() => go('catalogue')}><b>Browse craftable items</b><span className="muted">stats by quality</span></button>
-            <button type="button" className="list-row link" onClick={() => go('contracts')}><b>Material prices</b><span className="muted">UEX board</span></button>
+            <button type="button" className="hud-row link" onClick={() => go('catalogue')}><b>Browse craftable items</b><span className="muted">stats by quality</span></button>
+            <button type="button" className="hud-row link" onClick={() => go('contracts')}><b>Material prices</b><span className="muted">UEX board</span></button>
           </div>
         </div>
       </div>
@@ -246,7 +246,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
               <div key={g.key} className="detail-group">
                 <div className="detail-band"><i style={{ background: g.color }} />{g.label}</div>
                 {g.items.map((c) => (
-                  <div key={c.id} className={`list-row detail-row${c.hot ? ' hot' : ''}${c.minQuality === topQ && topQ > 0 ? ' top' : ''}`}>
+                  <div key={c.id} className={`hud-row detail-row${c.hot ? ' hot' : ''}${c.minQuality === topQ && topQ > 0 ? ' top' : ''}`}>
                     <small>{c.hot ? 'HOT' : 'OPEN'}</small>
                     <b>{c.minQuality > 0 ? `${c.minQuality}+` : 'Any'} · {qtyLabel(c.quantity, unitType)}</b>
                     <span className="muted">{memberName(c.postedByMemberId)}</span>

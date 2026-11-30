@@ -2984,7 +2984,7 @@ h3::before,
 .hero small,
 .stats small,
 .hero-row small,
-.list-row small,
+.hud-row small,
 .spotlight small {
   display: block;
   letter-spacing: 0.12em;
@@ -2999,7 +2999,7 @@ h3::before,
   margin-top: 0.8rem;
 }
 
-.list-row {
+.hud-row {
   display: grid;
   grid-template-columns: 3rem 1fr auto auto;
   gap: 0.8rem;
@@ -3012,13 +3012,13 @@ h3::before,
   text-align: left;
 }
 
-button.list-row {
+button.hud-row {
   border-width: 0 0 1px;
   cursor: pointer;
   grid-template-columns: 1fr auto;
 }
 
-.list-row:last-child {
+.hud-row:last-child {
   border-bottom: 0;
 }
 
@@ -3324,6 +3324,8 @@ html::after {
 /* Crafted item picked: form on the left, the item's sliders and stats on the right, so nothing needs scrolling. */
 @media (min-width: 1000px) {
   .list-form.wide {
+    max-width: none;
+    width: 100%;
     display: grid;
     grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
     column-gap: 1.5rem;
