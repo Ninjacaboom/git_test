@@ -165,16 +165,15 @@ function RequestForm(props: {
   onError: (m: string) => void;
 }) {
   const [material, setMaterial] = useState(props.initial ?? props.resources[0]?.name ?? '');
+  const [qual, setQual] = useState(0);
   const [quantity, setQuantity] = useState('10');
-  const [stop, setStop] = useState(0); // index into the material's fixed bands
   const [reward, setReward] = useState('');
   const [hot, setHot] = useState(false);
   const [notes, setNotes] = useState('');
 
   const ore = ORES.find((o) => o.name === material);
-  const floor = material === 'Torite' ? 651 : 500; // lowest quality this material can roll
-  const stops = [0, ...[600, 700, 800, 900, 950, 1000].filter((q) => q > floor)];
-  const q = stops[Math.min(stop, stops.length - 1)];
+  const lo = material === 'Torite' ? 650 : 500; // slider start = "any"; the material rolls from lo + 1 up
+  const q = qual > lo ? qual : 0;
   const chance = q > 0 && ore ? chanceAtLeast(q, ore.classId) : null;
   const market = findMarketPrice(material, props.prices);
   const suggested = market && ore && q > 0 ? materialPrice(market.price, q, ore.classId) : market ? Math.round(market.price) : null;
@@ -184,7 +183,7 @@ function RequestForm(props: {
     createContract({
       material,
       quantity: Number(quantity),
-      minQuality: stops[stop] ?? 0,
+      minQuality: q,
       rewardPerUnit: reward ? Number(reward) : null,
       postedByMemberId: props.member.id,
       hot,
@@ -205,25 +204,38 @@ function RequestForm(props: {
       <div className="band-slider">
         <div className="band-readout">
           <b>{q === 0 ? 'Any quality' : `${q}+ quality`}</b>
+          <input
+            className="band-num"
+            type="number"
+            min={lo + 1}
+            max={1000}
+            value={q === 0 ? '' : q}
+            placeholder="any"
+            onChange={(e) => setQual(e.target.value === '' ? lo : Math.min(1000, Math.max(lo, Number(e.target.value))))}
+            aria-label="Exact minimum quality"
+          />
           {chance !== null && <span className="muted"> · {formatChance(chance)} of rocks roll this or better</span>}
         </div>
         <div className="band-bar">
-          {stops.map((v, i) => (
-            <span key={v} className={i <= stop ? 'on' : ''} style={{ background: v === 0 ? 'rgba(127,151,173,.5)' : BANDS.find((b) => v >= b.from && v <= b.to)?.color }} />
-          ))}
+          {BANDS.filter((b) => b.to > lo && b.from < 1000).map((b) => {
+            const from = Math.max(b.from, lo + 1);
+            return <span key={b.from} style={{ flex: b.to + 1 - from, background: b.color }} />;
+          })}
+          <span style={{ flex: 0.5, background: BANDS[BANDS.length - 1].color }} />
         </div>
         <input
           type="range"
-          min={0}
-          max={stops.length - 1}
+          min={lo}
+          max={1000}
           step={1}
-          value={Math.min(stop, stops.length - 1)}
-          onChange={(e) => setStop(Number(e.target.value))}
+          value={Math.max(qual, lo)}
+          onChange={(e) => setQual(Number(e.target.value))}
           aria-label="Minimum quality"
         />
         <div className="band-ticks">
-          {stops.map((v) => (
-            <span key={v}>{v === 0 ? 'Any' : v}</span>
+          <span>Any</span>
+          {[600, 700, 800, 900, 950, 1000].filter((t) => t > lo).map((t) => (
+            <span key={t}>{t}</span>
           ))}
         </div>
       </div>
