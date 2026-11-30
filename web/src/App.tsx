@@ -12,12 +12,12 @@ import Orders from './Orders';
 
 // The pages the top buttons switch between. Only the catalogue exists so far.
 const THEMES: { id: string; label: string; color: string }[] = [
-  { id: 'cyan', label: 'Cyan', color: '#4fc3f7' },
-  { id: 'forge', label: 'Forge amber', color: '#ffb347' },
-  { id: 'emerald', label: 'Emerald', color: '#4ade80' },
-  { id: 'violet', label: 'Violet', color: '#b794ff' },
-  { id: 'crimson', label: 'Crimson', color: '#ff6378' },
+  { id: 'slate', label: 'Slate', color: '#9db4c8' },
+  { id: 'sand', label: 'Sand', color: '#c9b79c' },
+  { id: 'sage', label: 'Sage', color: '#9db8a3' },
+  { id: 'mauve', label: 'Mauve', color: '#b9a4c2' },
   { id: 'steel', label: 'Steel', color: '#d6dee8' },
+  { id: 'cyan', label: 'Cyan (original)', color: '#4fc3f7' },
 ];
 
 const PAGES = [
@@ -56,9 +56,10 @@ export default function App() {
   const pageRef = useRef(1);
   const [theme, setTheme] = useState<string>(() => {
     try {
-      return localStorage.getItem('theme') ?? 'forge';
+      const saved = localStorage.getItem('theme');
+      return THEMES.some((t) => t.id === saved) ? (saved as string) : 'slate';
     } catch {
-      return 'forge';
+      return 'slate';
     }
   });
   useEffect(() => {

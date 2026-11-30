@@ -3273,26 +3273,26 @@ html::after {
 .support-card.support-declined { opacity: 0.6; }
 .squad-badge { background: #5eead4; color: #000; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; }
 
-/* ---- colour themes: pick one with the dots in the top bar ---- */
-:root:root:root[data-theme='forge'] {
-  --a-rgb: 255, 179, 71; --b-rgb: 205, 135, 55; --p-rgb: 28, 17, 8; --bg-rgb: 12, 7, 3;
-  --h-rgb: 95, 48, 14; --g-rgb: 170, 95, 30; --c-rgb: 230, 110, 30;
-  --accent-2: #ff7a1f; --need: #ffcf8a; --text: #f6ece0; --muted: #b39a80;
+/* ---- colour themes: pick one with the dots in the top bar (muted, low-saturation) ---- */
+:root:root:root[data-theme='slate'] {
+  --a-rgb: 157, 180, 200; --b-rgb: 110, 132, 152; --p-rgb: 18, 22, 28; --bg-rgb: 8, 10, 13;
+  --h-rgb: 44, 56, 70; --g-rgb: 70, 86, 104; --c-rgb: 84, 104, 126;
+  --accent-2: #7e97ae; --need: #b4c6d6; --text: #e8edf2; --muted: #8794a2;
 }
-:root:root:root[data-theme='emerald'] {
-  --a-rgb: 74, 222, 128; --b-rgb: 52, 168, 108; --p-rgb: 8, 24, 16; --bg-rgb: 3, 12, 8;
-  --h-rgb: 12, 80, 48; --g-rgb: 20, 130, 80; --c-rgb: 22, 163, 74;
-  --accent-2: #16a34a; --need: #86efac; --text: #e4f6ec; --muted: #7fa892;
+:root:root:root[data-theme='sand'] {
+  --a-rgb: 201, 183, 156; --b-rgb: 150, 132, 108; --p-rgb: 25, 22, 19; --bg-rgb: 11, 10, 8;
+  --h-rgb: 62, 52, 40; --g-rgb: 100, 86, 66; --c-rgb: 126, 108, 84;
+  --accent-2: #a89577; --need: #dccfb8; --text: #f0ebe4; --muted: #9a9082;
 }
-:root:root:root[data-theme='violet'] {
-  --a-rgb: 183, 148, 255; --b-rgb: 130, 100, 210; --p-rgb: 17, 11, 33; --bg-rgb: 8, 5, 18;
-  --h-rgb: 60, 32, 120; --g-rgb: 100, 60, 190; --c-rgb: 124, 58, 237;
-  --accent-2: #8b5cf6; --need: #cdb8ff; --text: #eee8fa; --muted: #9b8fbd;
+:root:root:root[data-theme='sage'] {
+  --a-rgb: 157, 184, 163; --b-rgb: 108, 138, 116; --p-rgb: 16, 22, 19; --bg-rgb: 7, 10, 8;
+  --h-rgb: 38, 58, 46; --g-rgb: 66, 94, 76; --c-rgb: 82, 112, 92;
+  --accent-2: #7f9f89; --need: #bcd3c1; --text: #e8f0ea; --muted: #82968a;
 }
-:root:root:root[data-theme='crimson'] {
-  --a-rgb: 255, 99, 120; --b-rgb: 205, 75, 95; --p-rgb: 28, 10, 15; --bg-rgb: 14, 4, 8;
-  --h-rgb: 100, 22, 38; --g-rgb: 170, 40, 62; --c-rgb: 225, 29, 72;
-  --accent-2: #e11d48; --need: #ffa3b0; --text: #fbe9ec; --muted: #b28f96;
+:root:root:root[data-theme='mauve'] {
+  --a-rgb: 185, 164, 194; --b-rgb: 134, 112, 146; --p-rgb: 22, 18, 26; --bg-rgb: 10, 8, 12;
+  --h-rgb: 54, 42, 64; --g-rgb: 88, 70, 102; --c-rgb: 108, 88, 124;
+  --accent-2: #9a86a8; --need: #d2c3da; --text: #eee9f1; --muted: #96899f;
 }
 :root:root:root[data-theme='steel'] {
   --a-rgb: 214, 222, 232; --b-rgb: 140, 152, 168; --p-rgb: 17, 19, 23; --bg-rgb: 7, 8, 10;
