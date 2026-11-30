@@ -181,6 +181,8 @@ export default function Home({ current, members, squadrons, go }: Props) {
             </button>
           );
         })}
+        {/* Empty tiles that square off the last row; CSS shows only as many as the screen width needs. */}
+        {resources.length > 0 && [1, 2, 3, 4, 5].map((n) => <div key={n} className={`demand-tile filler f${n}`} aria-hidden="true" />)}
       </div>
       {selected && (() => {
         const res = resources.find((r) => r.name === selected);

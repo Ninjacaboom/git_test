@@ -3391,3 +3391,32 @@ html::after {
 .embedded-detail .slot .muted.small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .embedded-detail .slot-head { flex-wrap: wrap; }
 .embedded-detail .meta { margin: 0.1rem 0; }
+
+/* ---- demand board: a full, even grid that fills the page ---- */
+.demand-board {
+  --cols: 10;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(84px, 1fr);
+  gap: 8px;
+}
+.demand-tile {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 10px 12px 14px;
+  font-size: 0.95rem;
+}
+.demand-tile b { font-size: 1.7rem; line-height: 1; align-self: flex-end; font-family: 'Barlow Condensed', sans-serif; }
+.demand-tile::after { height: 4px; }
+.demand-tile.filler { border-style: dotted; opacity: 0.35; cursor: default; pointer-events: none; }
+.demand-tile.filler::after { display: none; }
+/* 37 tiles + fillers = a full rectangle at every width */
+.demand-tile.filler { display: none; }
+.demand-tile.filler.f1, .demand-tile.filler.f2, .demand-tile.filler.f3 { display: flex; } /* 10 columns: 40 tiles */
+@media (max-width: 1500px) { .demand-board { --cols: 8; } }  /* 40 tiles: 5 rows */
+@media (max-width: 1100px) {
+  .demand-board { --cols: 6; }  /* 42 tiles */
+  .demand-tile.filler.f4, .demand-tile.filler.f5 { display: flex; }
+}
+@media (max-width: 760px) { .demand-board { --cols: 4; } .demand-tile.filler.f4, .demand-tile.filler.f5 { display: none; } } /* 40 tiles */
+@media (max-width: 480px) { .demand-board { --cols: 3; } .demand-tile.filler.f3 { display: none; } } /* 39 tiles */
