@@ -29,6 +29,16 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   const [resources, setResources] = useState<Resource[]>([]);
+  // The demand board swaps between how much is needed and what quality is needed.
+  const [mode, setMode] = useState<'qty' | 'quality'>('qty');
+  const [auto, setAuto] = useState(true);
+  const [hover, setHover] = useState(false);
+
+  useEffect(() => {
+    if (!auto || hover) return;
+    const t = window.setInterval(() => setMode((m) => (m === 'qty' ? 'quality' : 'qty')), 4000);
+    return () => window.clearInterval(t);
+  }, [auto, hover]);
 
   useEffect(() => {
     getContracts().then(setContracts).catch(() => undefined);
@@ -125,29 +135,37 @@ export default function Home({ current, members, squadrons, go }: Props) {
       </div>
 
       <Label text="// RESOURCE DEMAND" action="OPEN CONTRACTS" onAction={() => go('contracts')} />
-      <div className="demand-board">
-        {resources.map((r) => {
+      <div className="demand-modes">
+        <button type="button" className={auto ? 'on' : ''} onClick={() => setAuto(true)}>Auto</button>
+        <button type="button" className={!auto && mode === 'qty' ? 'on' : ''} onClick={() => { setAuto(false); setMode('qty'); }}>Quantity</button>
+        <button type="button" className={!auto && mode === 'quality' ? 'on' : ''} onClick={() => { setAuto(false); setMode('quality'); }}>Quality</button>
+        <span className="muted">Showing: {mode === 'qty' ? 'how much is needed' : 'highest quality asked for'}</span>
+      </div>
+      <div className="demand-board" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+        {resources.map((r, i) => {
           const rows = open.filter((c) => c.material === r.name);
           const qty = demand(r.name);
           const isHot = rows.some((c) => c.hot);
-          const level = maxDemand > 0 ? qty / maxDemand : 0;
+          const topQ = Math.max(0, ...rows.map((c) => c.minQuality));
+          const level = mode === 'qty' ? (maxDemand > 0 ? qty / maxDemand : 0) : topQ / 1000;
+          const shown = !qty ? '—' : mode === 'qty' ? compact(qty) : topQ > 0 ? `${topQ}+` : 'Any';
           return (
             <button
               key={r.id}
               type="button"
               className={`demand-tile${qty ? (isHot ? ' hot' : ' need') : ''}`}
-              style={{ ['--fill' as string]: `${Math.round(level * 100)}%` }}
-              title={qty ? `${r.name}: ${rows.length} open request${rows.length > 1 ? 's' : ''}, ${qtyLabel(rows.reduce((t, c) => t + c.quantity, 0), r.unitType)}${isHot ? ' (hot)' : ''}` : `${r.name}: no open requests`}
+              style={{ ['--fill' as string]: `${Math.round(level * 100)}%`, ['--i' as string]: i }}
+              title={qty ? `${r.name}: ${rows.length} open request${rows.length > 1 ? 's' : ''}, ${qtyLabel(rows.reduce((t, c) => t + c.quantity, 0), r.unitType)}, ${topQ > 0 ? `up to ${topQ}+ quality` : 'any quality'}${isHot ? ' (hot)' : ''}` : `${r.name}: no open requests`}
               onClick={() => go('contracts')}
             >
               <span>{codes.get(r.name)}</span>
-              <b>{qty ? compact(qty) : '—'}</b>
+              <b key={mode} className="flip">{shown}</b>
             </button>
           );
         })}
       </div>
       <p className="muted demand-legend">
-        Number = total requested in open contracts (cSCU for ores, units for harvestables; 100 cSCU = 1 SCU). <span className="dl need">blue</span> = wanted,{' '}
+        The board swaps between the total requested (cSCU for ores, units for harvestables; 100 cSCU = 1 SCU) and the highest minimum quality asked for. <span className="dl need">blue</span> = wanted,{' '}
         <span className="dl hot">red</span> = at least one hot request, grey = no demand. The bar under each tile shows demand
         compared with the most wanted material.
       </p>

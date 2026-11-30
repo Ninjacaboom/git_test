@@ -3192,3 +3192,19 @@ html::after {
 .band-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .band-ticks span:first-child { transform: none; }
 .band-ticks span.on { color: var(--accent); font-weight: 700; }
+
+/* ---- demand board: number flips between quantity and quality ---- */
+.demand-tile::after { transition: width 0.7s ease; }
+.demand-tile b.flip { animation: demand-flip 0.55s ease both; animation-delay: calc(var(--i, 0) * 14ms); }
+@keyframes demand-flip {
+  0% { opacity: 0; transform: translateY(-8px) rotateX(70deg); }
+  100% { opacity: 1; transform: none; }
+}
+.demand-modes { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 0.85rem; }
+.demand-modes button { background: transparent; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); padding: 2px 12px; cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase; }
+.demand-modes button.on { color: var(--text); border-color: var(--accent); box-shadow: 0 0 8px rgba(79, 195, 247, 0.3); }
+.demand-modes .muted { margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) {
+  .demand-tile b.flip { animation: none; }
+  .demand-tile::after { transition: none; }
+}
