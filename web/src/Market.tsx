@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CUSTOM_CATEGORIES,
@@ -17,6 +18,8 @@ import {
 import { prettyType } from './format';
 import { compsFor, listingsFor } from './comps';
 import LotCard from './LotCard';
+import RecipeDetail from './RecipeDetail';
+import { bandOf } from './quality';
 import PriceGuide from './PriceGuide';
 import SquadRequests from './SquadRequests';
 import MarketFilters from './MarketFilters';
@@ -197,6 +200,9 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
   const [rated, setRated] = useState(false);
   const [notes, setNotes] = useState('');
   const [quality, setQuality] = useState(500);
+  // The catalogue view of the picked item: choose each material's quality and see the stats, then use them here.
+  const [designing, setDesigning] = useState(false);
+  const [slotQ, setSlotQ] = useState<Record<string, number> | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [price, setPrice] = useState('');
   const [forSquadron, setForSquadron] = useState(false);
@@ -247,6 +253,19 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
     return () => clearTimeout(t);
   }, [search, picked]);
 
+  // Escape closes just the item pop-up first, not the whole post form.
+  useEffect(() => {
+    if (!designing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        setDesigning(false);
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [designing]);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!itemReady) return;
@@ -259,6 +278,7 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
         category: source === 'other' ? category : null,
         notes: notes.trim() === '' ? null : notes.trim(),
         quality: hasQuality ? quality : null,
+        slotQualities: source === 'catalogue' && slotQ ? slotQ : null,
         quantity,
         madeByMemberId: member.id,
         forSquadron: kind === 'WTS' && forSquadron,
@@ -307,14 +327,26 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
         {picked ? (
           <span className="picked">
             {picked.name}
-            <button type="button" onClick={() => setPicked(null)}>
+            <button type="button" onClick={() => { setPicked(null); setSlotQ(null); }}>
               Change
+            </button>
+            <button type="button" onClick={() => setDesigning(true)}>
+              {slotQ ? 'Edit qualities' : 'Choose qualities'}
             </button>
           </span>
         ) : (
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the catalogue…" />
         )}
       </label>
+      {picked && slotQ && (
+        <div className="lot-slots">
+          {Object.entries(slotQ).map(([slot, q]) => (
+            <span key={slot} style={{ color: bandOf(q).color }}>
+              {slot} Q{q}
+            </span>
+          ))}
+        </div>
+      )}
       {!picked && matches.length > 0 && (
         <ul className="list-matches">
           {matches.map((m) => (
@@ -323,6 +355,8 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
                 type="button"
                 onClick={() => {
                   setPicked(m);
+                  setSlotQ(null);
+                  setDesigning(true);
                   setSearch('');
                 }}
               >
@@ -459,6 +493,29 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
       <button type="submit" disabled={!itemReady || busy || (kind === 'WTT' && wanted.trim() === '')}>
         {busy ? 'Posting…' : `Post ${kind}`}
       </button>
+      {designing && picked &&
+        createPortal(
+          <div className="modal-backdrop" style={{ zIndex: 20 }} onClick={() => setDesigning(false)}>
+            <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="modal-close" onClick={() => setDesigning(false)} aria-label="Close">
+                ×
+              </button>
+              <RecipeDetail
+                recipeId={picked.id}
+                onSelect={() => undefined}
+                member={member}
+                onViewMarket={() => undefined}
+                onUse={(q) => {
+                  const values = Object.values(q);
+                  setSlotQ(q);
+                  if (values.length > 0) setQuality(Math.round(values.reduce((a, b) => a + b, 0) / values.length));
+                  setDesigning(false);
+                }}
+              />
+            </div>
+          </div>,
+          document.body,
+        )}
     </form>
   );
 }
