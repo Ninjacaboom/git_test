@@ -57,6 +57,21 @@ export default function Market({ current, members, squadrons }: Props) {
 
   useEffect(reload, [reload]);
 
+  // Close the new-post pop-up with Escape and stop the page scrolling behind it, like the catalogue.
+  useEffect(() => {
+    if (!showForm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowForm(false);
+    };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [showForm]);
+
   const visible = useMemo(() => {
     if (!lots) return [];
     const byKind = lots;
@@ -127,13 +142,20 @@ export default function Market({ current, members, squadrons }: Props) {
       {tab !== 'prices' && tab !== 'support' && <MarketFilters filters={filters} onChange={setFilters} lots={visible} shown={results.length} />}
 
       {showForm && current && (
-        <ListForm
-          member={current}
-          onDone={() => {
-            setShowForm(false);
-            reload();
-          }}
-        />
+        <div className="modal-backdrop" onClick={() => setShowForm(false)}>
+          <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">
+              ×
+            </button>
+            <ListForm
+              member={current}
+              onDone={() => {
+                setShowForm(false);
+                reload();
+              }}
+            />
+          </div>
+        </div>
       )}
 
       {error && <p className="error">{error}</p>}
