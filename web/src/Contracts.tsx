@@ -5,6 +5,8 @@ import {
   completeContract,
   createContract,
   getContracts,
+  getMaterials,
+  type Material,
   getPrices,
   getResources,
   releaseContract,
@@ -44,6 +46,7 @@ export function compact(n: number): string {
 export default function Contracts({ current, members }: Props) {
   const [resources, setResources] = useState<Resource[]>([]);
   const [prices, setPrices] = useState<CommodityPrice[]>([]);
+  const [materials, setMaterials] = useState<Material[]>([]);
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
@@ -55,6 +58,7 @@ export default function Contracts({ current, members }: Props) {
       .catch((e: Error) => setError(e.message));
 
   useEffect(() => {
+    getMaterials().then(setMaterials).catch(() => undefined);
     getResources().then(setResources).catch((e: Error) => setError(e.message));
     getPrices().then((s) => setPrices(s.prices)).catch(() => undefined);
     void load();
@@ -138,6 +142,7 @@ export default function Contracts({ current, members }: Props) {
       {showForm && current && (
         <RequestForm
           resources={resources}
+          materials={materials}
           prices={prices}
           member={current}
           initial={picked}
@@ -158,6 +163,7 @@ export default function Contracts({ current, members }: Props) {
 
 function RequestForm(props: {
   resources: Resource[];
+  materials: Material[];
   prices: CommodityPrice[];
   member: Member;
   initial: string | null;
@@ -173,7 +179,17 @@ function RequestForm(props: {
 
   const ore = ORES.find((o) => o.name === material);
   const lo = material === 'Torite' ? 650 : 500; // slider start = "any"; the material rolls from lo + 1 up
-  const q = qual > lo ? qual : 0;
+  const matName = props.resources.find((r) => r.name === material)?.material ?? material;
+  // The real qualities this material exists at; the slider locks onto these.
+  const stops = (props.materials.find((m) => m.name === matName)?.tiers ?? [])
+    .map((t) => t.quality)
+    .filter((v) => v > lo)
+    .sort((a, b) => a - b);
+  const snap = (v: number): number => {
+    if (v <= lo || stops.length === 0) return v <= lo ? lo : v;
+    return stops.reduce((best, s) => (Math.abs(s - v) < Math.abs(best - v) ? s : best), stops[0]);
+  };
+  const q = qual > lo ? snap(qual) : 0;
   const chance = q > 0 && ore ? chanceAtLeast(q, ore.classId) : null;
   const market = findMarketPrice(material, props.prices);
   const suggested = market && ore && q > 0 ? materialPrice(market.price, q, ore.classId) : market ? Math.round(market.price) : null;
@@ -211,9 +227,10 @@ function RequestForm(props: {
             max={1000}
             value={q === 0 ? '' : q}
             placeholder="any"
-            onChange={(e) => setQual(e.target.value === '' ? lo : Math.min(1000, Math.max(lo, Number(e.target.value))))}
+            onChange={(e) => setQual(e.target.value === '' ? lo : snap(Math.min(1000, Math.max(lo, Number(e.target.value)))))}
             aria-label="Exact minimum quality"
           />
+          {stops.length > 0 && q > 0 && <span className="muted"> · locked to a real {matName} quality</span>}
           {chance !== null && <span className="muted"> · {formatChance(chance)} of rocks roll this or better</span>}
         </div>
         <div className="band-bar">
@@ -228,14 +245,16 @@ function RequestForm(props: {
           min={lo}
           max={1000}
           step={1}
-          value={Math.max(qual, lo)}
-          onChange={(e) => setQual(Number(e.target.value))}
+          value={q === 0 ? lo : q}
+          onChange={(e) => setQual(snap(Number(e.target.value)))}
           aria-label="Minimum quality"
         />
         <div className="band-ticks">
-          <span>Any</span>
-          {[600, 700, 800, 900, 950, 1000].filter((t) => t > lo).map((t) => (
-            <span key={t}>{t}</span>
+          <span style={{ left: 0 }}>Any</span>
+          {stops.map((v) => (
+            <span key={v} className={v === q ? 'on' : ''} style={{ left: `${((v - lo) / (1000 - lo)) * 100}%` }}>
+              {v}
+            </span>
           ))}
         </div>
       </div>

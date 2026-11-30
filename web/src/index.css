@@ -3188,3 +3188,7 @@ html::after {
 .band-readout { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .band-num { width: 5rem; }
 .band-bar span { opacity: 1; }
+.band-ticks { position: relative; height: 1.1rem; display: block; }
+.band-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.band-ticks span:first-child { transform: none; }
+.band-ticks span.on { color: var(--accent); font-weight: 700; }
