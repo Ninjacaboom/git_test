@@ -6,11 +6,13 @@ import TypeFilter from './TypeFilter';
 import Pagination from './Pagination';
 import RecipeDetail from './RecipeDetail';
 import Contracts from './Contracts';
+import Home from './Home';
 import Market from './Market';
 import Orders from './Orders';
 
 // The pages the top buttons switch between. Only the catalogue exists so far.
 const PAGES = [
+  { id: 'home', label: 'Home' },
   { id: 'catalogue', label: 'Catalogue' },
   { id: 'market', label: 'Market' },
   { id: 'contracts', label: 'Contracts' },
@@ -18,6 +20,7 @@ const PAGES = [
 ] as const;
 type PageId = (typeof PAGES)[number]['id'];
 const PAGE_TITLES: Record<PageId, string> = {
+  home: 'Home',
   catalogue: 'Item catalogue',
   market: 'Public market',
   contracts: 'Contracts',
@@ -44,8 +47,7 @@ export default function App() {
   const pageRef = useRef(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<PageId>('catalogue');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [view, setView] = useState<PageId>('home');
   const { members, squadrons, current, choose } = useCurrentMember();
 
   // Load the type list once.
@@ -157,32 +159,14 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="top">
-        <div className="top-bar">
-          <span>// CRAFTING SYSTEM</span>
-        </div>
-        <div className="top-tag">// MODULE</div>
-        <div className="top-left">
-          <h1 aria-label="NOVA Foundry">
-            <img className="brand-logo" src="/nova-logo.png" alt="" />
-            <span>Foundry</span>
-          </h1>
-          <p className="muted">Browse craftable items and see how material quality changes their stats.</p>
-        </div>
-        <div className="top-sub">
-          {/* All titles share one cell, so the column is as wide as the longest and never changes. */}
-          {PAGES.map((p) => (
-            <span key={p.id} className={view === p.id ? 'on' : 'off'} aria-hidden={view !== p.id}>
-              {PAGE_TITLES[p.id]}
-            </span>
-          ))}
-        </div>
-        <nav className="top-boxes" aria-label="Pages">
+      <div className="hud-top">
+        <span className="hud-corner left">NOVA.os // foundry</span>
+        <nav className="hud-nav" aria-label="Pages">
           {PAGES.map((p) => (
             <button
               key={p.id}
               type="button"
-              className={view === p.id ? 'nav-box active' : 'nav-box'}
+              className={view === p.id ? 'active' : undefined}
               aria-current={view === p.id ? 'page' : undefined}
               onClick={() => {
                 setView(p.id);
@@ -193,14 +177,9 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <div className="top-member">
-          <span className="top-member-tag">// MEMBER</span>
-          <select
-            className="top-member-name member-select"
-            aria-label="Viewing as"
-            value={current?.id ?? ''}
-            onChange={(e) => choose(e.target.value)}
-          >
+        <div className="hud-corner right">
+          <span>SIGNED-IN AS</span>
+          <select aria-label="Viewing as" value={current?.id ?? ''} onChange={(e) => choose(e.target.value)}>
             <option value="">Guest</option>
             {members.map((m) => (
               <option key={m.id} value={m.id}>
@@ -209,41 +188,15 @@ export default function App() {
             ))}
           </select>
         </div>
-        <div className="top-menu">
-          <button
-            type="button"
-            className={menuOpen ? 'menu-btn open' : 'menu-btn'}
-            aria-expanded={menuOpen}
-            aria-haspopup="true"
-            onClick={() => setMenuOpen((o) => !o)}
-          >
-            <span className="menu-icon" aria-hidden="true" />
-            Menu
-          </button>
-          {menuOpen && (
-            <ul className="menu-list">
-              {PAGES.map((p) => (
-                <li key={p.id}>
-                  <button
-                    type="button"
-                    className={view === p.id ? 'active' : undefined}
-                    onClick={() => {
-                      setView(p.id);
-                      setSelectedId(null);
-                      setMenuOpen(false);
-                    }}
-                  >
-                    {PAGE_TITLES[p.id]}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </header>
+      </div>
+      <div className="hud-brand">
+        <img src="/nova-logo.png" alt="NOVA" />
+        <span>{PAGE_TITLES[view]}</span>
+      </div>
 
       {error && <p className="error">{error}</p>}
 
+      {view === 'home' && <Home current={current} members={members} squadrons={squadrons} go={(p) => setView(p)} />}
       {view === 'market' && <Market current={current} members={members} squadrons={squadrons} />}
       {view === 'orders' && <Orders current={current} members={members} squadrons={squadrons} />}
       {view === 'contracts' && <Contracts current={current} members={members} />}

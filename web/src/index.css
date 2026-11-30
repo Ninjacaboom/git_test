@@ -953,7 +953,7 @@ body,
 button,
 input,
 select {
-  font-family: 'Rajdhani', 'Bahnschrift', 'Arial Narrow', system-ui, sans-serif;
+  font-family: 'Barlow Semi Condensed', 'Rajdhani', 'Bahnschrift', 'Arial Narrow', system-ui, sans-serif;
 }
 
 body {
@@ -2680,3 +2680,394 @@ header.top {
 .contract-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
 .contract-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; align-items: center; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-bottom: 16px; }
+
+/* =====================================================================
+   NOVA.os portal look: deep navy glass panels, cyan/blue HUD accents,
+   condensed type, "// LABEL ——— ACTION" strips and a floating top bar.
+   Last in the file so it recolours everything above. The + pattern
+   and scan lines (body::after) are kept.
+   ===================================================================== */
+:root:root:root {
+  --panel: #0a1422;
+  --panel-bg: rgba(10, 22, 38, 0.82);
+  --bg: #050b14;
+  --text: #e3eef9;
+  --muted: #7f97ad;
+  --border: rgba(70, 140, 210, 0.38);
+  --accent: #4fc3f7;
+  --accent-text: #04111c;
+  --up: #5eead4;
+  --down: #ff7a7a;
+  --orange: #4fc3f7;
+  --red: #2a6df4;
+  --lime: #5eead4;
+  --mark: #4fc3f7;
+  --bracket: rgba(79, 195, 247, 0.7);
+  --hatch: repeating-linear-gradient(-45deg, rgba(79, 195, 247, 0.8) 0 3px, rgba(10, 22, 38, 0.9) 3px 6px);
+}
+
+body,
+button,
+input,
+select {
+  font-family: 'Barlow Semi Condensed', 'Barlow Condensed', system-ui, sans-serif;
+}
+
+body::after {
+  background:
+    var(--dots),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 0%, rgba(20, 60, 110, 0.35), transparent 60%),
+    rgba(3, 9, 18, 0.72);
+}
+
+/* Panels: soft glass with a blue edge. */
+.card,
+.filters,
+.modal,
+.hud-panel,
+.type-group {
+  border-radius: 10px;
+  border-color: var(--border);
+  box-shadow: 0 0 0 1px rgba(79, 195, 247, 0.04), 0 8px 30px rgba(0, 0, 0, 0.35);
+}
+
+.card:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 14px rgba(79, 195, 247, 0.25);
+}
+
+.pill,
+.page-btn,
+.clear,
+.type-btn,
+button.chip,
+.market-tabs button,
+.market-add {
+  border-radius: 999px;
+  border-color: var(--border);
+  letter-spacing: 0.06em;
+}
+
+h3::before,
+.filter-title::before,
+.type-subtitle::before {
+  color: var(--accent);
+}
+
+/* ---- floating top bar ---- */
+.hud-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 0.25rem 0.25rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hud-corner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--muted);
+  min-width: 11rem;
+}
+
+.hud-corner.right {
+  justify-content: flex-end;
+}
+
+.hud-corner select {
+  background: transparent;
+  color: var(--text);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.95rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hud-nav {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem 1.4rem;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 22px 22px;
+  background: var(--panel-bg);
+  overflow-x: auto;
+}
+
+.hud-nav button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  padding: 0.45rem 0.9rem;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hud-nav button:hover {
+  color: var(--text);
+}
+
+.hud-nav button.active {
+  color: #fff;
+  border-bottom-color: var(--accent);
+  text-shadow: 0 0 10px rgba(79, 195, 247, 0.6);
+}
+
+.hud-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0.6rem 0.25rem 0.4rem;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.35rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.hud-brand img {
+  height: 1.9rem;
+}
+
+.hud-brand span {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.8rem;
+}
+
+/* ---- section strips ---- */
+.hud-label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.9rem 0 0.4rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.hud-label i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), rgba(70, 140, 210, 0.1));
+}
+
+.hud-label button,
+.hud-btn {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.hud-btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.4rem 1rem;
+  color: var(--text);
+  background: rgba(79, 195, 247, 0.06);
+}
+
+.hud-btn:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(79, 195, 247, 0.25);
+}
+
+.hud-btn.primary {
+  background: rgba(42, 109, 244, 0.35);
+  border-color: #3b82f6;
+}
+
+/* ---- home dashboard ---- */
+.home {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.25rem 1rem;
+}
+
+.home-welcome {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+}
+
+.home-welcome h2 {
+  margin: 0;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 1.6rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border-left: 4px solid var(--accent);
+  padding-left: 0.8rem;
+}
+
+.home-welcome > span {
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+
+.home-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 1.4rem;
+}
+
+@media (max-width: 800px) {
+  .home-grid {
+    grid-template-columns: 1fr;
+  }
+  .hud-corner {
+    min-width: 0;
+  }
+  .hud-corner.left {
+    display: none;
+  }
+}
+
+.hud-panel {
+  border: 1px solid var(--border);
+  background: var(--panel-bg);
+  padding: 1rem 1.2rem;
+}
+
+.hero {
+  border-color: #3b82f6;
+  border-width: 2px;
+  background: linear-gradient(120deg, rgba(20, 50, 95, 0.75), rgba(10, 22, 38, 0.85));
+}
+
+.hero h3 {
+  margin: 0.2rem 0;
+  font-size: 1.7rem;
+}
+
+.hero h3::before {
+  content: '';
+}
+
+.hero-status {
+  color: var(--up);
+  font-weight: 700;
+}
+
+.hero small,
+.stats small,
+.hero-row small,
+.list-row small,
+.spotlight small {
+  display: block;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.hero-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 0.8rem;
+}
+
+.list-row {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(70, 140, 210, 0.18);
+  width: 100%;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+button.list-row {
+  border-width: 0 0 1px;
+  cursor: pointer;
+  grid-template-columns: 1fr auto;
+}
+
+.list-row:last-child {
+  border-bottom: 0;
+}
+
+.spotlight h3 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.spotlight h3::before {
+  content: '';
+}
+
+.bar {
+  height: 5px;
+  margin: 0.7rem 0 0.3rem;
+  background: rgba(79, 195, 247, 0.12);
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  text-align: center;
+}
+
+.stats b {
+  display: block;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 2.4rem;
+  line-height: 1.1;
+}
+
+/* Material tiles and request cards take the new colours. */
+.tile {
+  border-radius: 8px;
+  background: var(--panel-bg);
+}
+
+.tile.wanted {
+  border-color: var(--accent);
+}
+
+.tile.on {
+  outline-color: var(--accent);
+}
+
+.tile-count,
+.hot-badge {
+  background: var(--accent);
+}
+
+.contract-card.hot {
+  border-color: #3b82f6;
+}
