@@ -307,19 +307,39 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
 
       {source === 'catalogue' ? (
         <>
-      <label>
-        Item
-        {picked ? (
-          <span className="picked">
-            {picked.name}
-            <button type="button" onClick={() => { setPicked(null); setSlotQ(null); }}>
-              Change
-            </button>
-          </span>
-        ) : (
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the catalogue…" />
+      <div className="item-search">
+        <label>
+          Item
+          {picked ? (
+            <span className="picked">
+              {picked.name}
+              <button type="button" onClick={() => { setPicked(null); setSlotQ(null); }}>
+                Change
+              </button>
+            </span>
+          ) : (
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the catalogue…" />
+          )}
+        </label>
+        {!picked && matches.length > 0 && (
+          <ul className="list-matches">
+            {matches.map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPicked(m);
+                    setSlotQ(null);
+                    setSearch('');
+                  }}
+                >
+                  {m.name} <span className="muted">{prettyType(m.type)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-      </label>
+      </div>
       {!(picked && source === 'catalogue') && (
         <div className="embedded-detail placeholder">
           <p className="muted">
@@ -352,55 +372,39 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
           />
         </div>
       )}
-      {!picked && matches.length > 0 && (
-        <ul className="list-matches">
-          {matches.map((m) => (
-            <li key={m.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setPicked(m);
-                  setSlotQ(null);
-                  setSearch('');
-                }}
-              >
-                {m.name} <span className="muted">{prettyType(m.type)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
 
         </>
       ) : (
         <>
-          <label>
-            Item name
-            <input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Start typing, e.g. Scourge, Compensator, Ranger medal" maxLength={80} />
-          </label>
-          {suggestions.length > 0 && (
-            <ul className="list-matches">
-              {suggestions.map((i, idx) => (
-                <li key={`${i.n}-${i.s ?? ''}-${idx}`}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomName(i.n);
-                      setChosenName(i.n);
-                      if ((CUSTOM_CATEGORIES as readonly string[]).includes(i.c)) setCategory(i.c);
-                    }}
-                  >
-                    {i.n}{' '}
-                    <span className="muted">
-                      {i.c}
-                      {i.s ? ` · S${i.s}` : ''}
-                      {i.m ? ` · ${i.m}` : ''}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="item-search">
+            <label>
+              Item name
+              <input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Start typing, e.g. Scourge, Compensator, Ranger medal" maxLength={80} />
+            </label>
+            {suggestions.length > 0 && (
+              <ul className="list-matches">
+                {suggestions.map((i, idx) => (
+                  <li key={`${i.n}-${i.s ?? ''}-${idx}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCustomName(i.n);
+                        setChosenName(i.n);
+                        if ((CUSTOM_CATEGORIES as readonly string[]).includes(i.c)) setCategory(i.c);
+                      }}
+                    >
+                      {i.n}{' '}
+                      <span className="muted">
+                        {i.c}
+                        {i.s ? ` · S${i.s}` : ''}
+                        {i.m ? ` · ${i.m}` : ''}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <label>
             Category
             <select value={category} onChange={(e) => setCategory(e.target.value)}>

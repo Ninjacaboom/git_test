@@ -3379,3 +3379,7 @@ html::after {
   background: var(--panel);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
 }
+
+/* Search suggestions drop down right under the search box. */
+.item-search { position: relative; }
+.post-modal .item-search .list-matches { top: 100%; left: 0; right: auto; width: 100%; margin-top: 2px; }
