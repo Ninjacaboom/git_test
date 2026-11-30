@@ -1,6 +1,6 @@
 import type { Lot, LotKind } from './api';
 import { prettyType } from './format';
-import { NO_FILTERS, SORTS, activeCount, type Filters, type Sort } from './marketFilters';
+import { NO_FILTERS, SORTS, activeCount, type Filters, type Sort } from './filterLogic';
 
 const KINDS: { id: LotKind | 'all'; label: string; title?: string }[] = [
   { id: 'all', label: 'All' },

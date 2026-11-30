@@ -20,7 +20,7 @@ import LotCard from './LotCard';
 import PriceGuide from './PriceGuide';
 import SquadRequests from './SquadRequests';
 import MarketFilters from './MarketFilters';
-import { NO_FILTERS, applyFilters, type Filters } from './marketFilters';
+import { NO_FILTERS, applyFilters, type Filters } from './filterLogic';
 
 type Tab = 'public' | 'squadron' | 'mine' | 'support' | 'prices';
 
