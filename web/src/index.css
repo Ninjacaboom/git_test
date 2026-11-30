@@ -3208,3 +3208,17 @@ html::after {
   .demand-tile b.flip { animation: none; }
   .demand-tile::after { transition: none; }
 }
+
+/* ---- demand board: detail panel for one material ---- */
+.demand-tile.sel { outline: 2px solid var(--accent); }
+.demand-detail { margin-top: 10px; }
+.demand-detail-head { display: flex; justify-content: space-between; align-items: center; }
+.demand-detail-head h3 { margin: 0; }
+.detail-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin: 10px 0; }
+.detail-stats b { font-size: 1.6rem; }
+.detail-group { margin: 10px 0; }
+.detail-band { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.detail-band i { display: inline-block; width: 22px; height: 4px; border-radius: 2px; }
+.detail-row { grid-template-columns: 3rem 1fr auto auto; }
+.detail-row.hot small { color: #ff6b6b; }
+.detail-row.top { background: rgba(79, 195, 247, 0.08); box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }

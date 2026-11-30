@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { getContracts, getLots, getResources, type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
+import { getContracts, getLots, getPrices, getResources, type CommodityPrice, type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
+import { findMarketPrice } from './pricing';
 import { compact, makeCodes, qtyLabel, toDisplayQty } from './Contracts';
+import { BANDS, bandOf, bandRange } from './quality';
 
 type Props = {
   current: Member | null;
@@ -33,12 +35,14 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const [mode, setMode] = useState<'qty' | 'quality'>('qty');
   const holdUntil = useRef(0); // a manual pick holds the view for a while, then the timer carries on
   const [auto, setAuto] = useState(true);
+  const [prices, setPrices] = useState<CommodityPrice[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     const t = window.setInterval(() => {
       if (Date.now() < holdUntil.current) return;
       setMode((m) => (m === 'qty' ? 'quality' : 'qty'));
-    }, 5000);
+    }, 10000);
     return () => window.clearInterval(t);
   }, []);
 
@@ -57,6 +61,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
     getContracts().then(setContracts).catch(() => undefined);
     getLots().then(setLots).catch(() => undefined);
     getResources().then(setResources).catch(() => undefined);
+    getPrices().then((s) => setPrices(s.prices)).catch(() => undefined);
   }, []);
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.name ?? id;
@@ -166,10 +171,10 @@ export default function Home({ current, members, squadrons, go }: Props) {
             <button
               key={r.id}
               type="button"
-              className={`demand-tile${qty ? (isHot ? ' hot' : ' need') : ''}`}
+              className={`demand-tile${qty ? (isHot ? ' hot' : ' need') : ''}${selected === r.name ? ' sel' : ''}`}
               style={{ ['--fill' as string]: `${Math.round(level * 100)}%`, ['--i' as string]: i }}
               title={qty ? `${r.name}: ${rows.length} open request${rows.length > 1 ? 's' : ''}, ${qtyLabel(rows.reduce((t, c) => t + c.quantity, 0), r.unitType)}, ${topQ > 0 ? `up to ${topQ}+ quality` : 'any quality'}${isHot ? ' (hot)' : ''}` : `${r.name}: no open requests`}
-              onClick={() => go('contracts')}
+              onClick={() => setSelected(selected === r.name ? null : r.name)}
             >
               <span>{codes.get(r.name)}</span>
               <b key={mode} className="flip">{shown}</b>
@@ -177,6 +182,58 @@ export default function Home({ current, members, squadrons, go }: Props) {
           );
         })}
       </div>
+      {selected && (() => {
+        const res = resources.find((r) => r.name === selected);
+        const rows = open.filter((c) => c.material === selected).sort((a, b) => b.minQuality - a.minQuality);
+        const unitType = res?.unitType ?? 'SCU';
+        const total = rows.reduce((t, c) => t + c.quantity, 0);
+        const rewards = rows.filter((c) => c.rewardPerUnit).map((c) => c.rewardPerUnit as number);
+        const topQ = Math.max(0, ...rows.map((c) => c.minQuality));
+        const groups = [
+          { key: 'any', label: 'Any quality', color: 'rgba(127,151,173,.6)', items: rows.filter((c) => c.minQuality === 0) },
+          ...BANDS.filter((b) => b.to > 500).map((b) => ({
+            key: String(b.from),
+            label: bandRange(b, 501),
+            color: b.color,
+            items: rows.filter((c) => c.minQuality > 0 && bandOf(c.minQuality) === b),
+          })),
+        ].filter((g) => g.items.length > 0);
+        const market = findMarketPrice(selected, prices);
+        const priceRow = market ? prices.find((p) => p.name === market.name) : undefined;
+        return (
+          <div className="hud-panel demand-detail">
+            <div className="demand-detail-head">
+              <h3>{selected}</h3>
+              <button type="button" className="hud-btn" onClick={() => setSelected(null)}>Close</button>
+            </div>
+            <div className="stats detail-stats">
+              <div><small>OPEN REQUESTS</small><b>{rows.length}</b></div>
+              <div><small>TOTAL NEEDED</small><b>{rows.length ? qtyLabel(total, unitType) : '—'}</b></div>
+              <div><small>HIGHEST QUALITY</small><b>{rows.length ? (topQ > 0 ? `${topQ}+` : 'Any') : '—'}</b></div>
+              <div><small>AVG REWARD</small><b>{rewards.length ? Math.round(rewards.reduce((a, b) => a + b, 0) / rewards.length).toLocaleString() : '—'}</b></div>
+              <div><small>HOT</small><b>{rows.filter((c) => c.hot).length}</b></div>
+              <div><small>UEX AVG / SCU</small><b>{market ? Math.round(market.price).toLocaleString() : '—'}</b></div>
+              <div><small>UEX BEST SELL</small><b>{priceRow?.bestSell ? Math.round(priceRow.bestSell).toLocaleString() : '—'}</b></div>
+              <div><small>TERMINALS</small><b>{market ? market.terminals : '—'}</b></div>
+            </div>
+            {groups.length === 0 && <p className="muted">No open requests for {selected}.</p>}
+            {groups.map((g) => (
+              <div key={g.key} className="detail-group">
+                <div className="detail-band"><i style={{ background: g.color }} />{g.label}</div>
+                {g.items.map((c) => (
+                  <div key={c.id} className={`list-row detail-row${c.hot ? ' hot' : ''}${c.minQuality === topQ && topQ > 0 ? ' top' : ''}`}>
+                    <small>{c.hot ? 'HOT' : 'OPEN'}</small>
+                    <b>{c.minQuality > 0 ? `${c.minQuality}+` : 'Any'} · {qtyLabel(c.quantity, unitType)}</b>
+                    <span className="muted">{memberName(c.postedByMemberId)}</span>
+                    <span>{c.rewardPerUnit ? `${c.rewardPerUnit.toLocaleString()} aUEC/SCU` : 'by agreement'}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+            <button type="button" className="hud-btn primary" onClick={() => go('contracts')}>Open contracts page</button>
+          </div>
+        );
+      })()}
       <p className="muted demand-legend">
         The board swaps between the total requested (cSCU for ores, units for harvestables; 100 cSCU = 1 SCU) and the highest minimum quality asked for. <span className="dl need">blue</span> = wanted,{' '}
         <span className="dl hot">red</span> = at least one hot request, grey = no demand. The bar under each tile shows demand
