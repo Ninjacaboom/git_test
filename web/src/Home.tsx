@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getContracts, getLots, getResources, type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
 import { compact, makeCodes, qtyLabel, toDisplayQty } from './Contracts';
 
@@ -31,14 +31,27 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const [resources, setResources] = useState<Resource[]>([]);
   // The demand board swaps between how much is needed and what quality is needed.
   const [mode, setMode] = useState<'qty' | 'quality'>('qty');
+  const holdUntil = useRef(0); // a manual pick holds the view for a while, then the timer carries on
   const [auto, setAuto] = useState(true);
-  const [hover, setHover] = useState(false);
 
   useEffect(() => {
-    if (!auto || hover) return;
-    const t = window.setInterval(() => setMode((m) => (m === 'qty' ? 'quality' : 'qty')), 4000);
+    const t = window.setInterval(() => {
+      if (Date.now() < holdUntil.current) return;
+      setMode((m) => (m === 'qty' ? 'quality' : 'qty'));
+    }, 5000);
     return () => window.clearInterval(t);
-  }, [auto, hover]);
+  }, []);
+
+  const pick = (m: 'qty' | 'quality' | null) => {
+    if (m === null) {
+      holdUntil.current = 0;
+      setAuto(true);
+      return;
+    }
+    holdUntil.current = Date.now() + 20000;
+    setAuto(false);
+    setMode(m);
+  };
 
   useEffect(() => {
     getContracts().then(setContracts).catch(() => undefined);
@@ -136,12 +149,12 @@ export default function Home({ current, members, squadrons, go }: Props) {
 
       <Label text="// RESOURCE DEMAND" action="OPEN CONTRACTS" onAction={() => go('contracts')} />
       <div className="demand-modes">
-        <button type="button" className={auto ? 'on' : ''} onClick={() => setAuto(true)}>Auto</button>
-        <button type="button" className={!auto && mode === 'qty' ? 'on' : ''} onClick={() => { setAuto(false); setMode('qty'); }}>Quantity</button>
-        <button type="button" className={!auto && mode === 'quality' ? 'on' : ''} onClick={() => { setAuto(false); setMode('quality'); }}>Quality</button>
+        <button type="button" className={auto ? 'on' : ''} onClick={() => pick(null)}>Auto</button>
+        <button type="button" className={!auto && mode === 'qty' ? 'on' : ''} onClick={() => pick('qty')}>Quantity</button>
+        <button type="button" className={!auto && mode === 'quality' ? 'on' : ''} onClick={() => pick('quality')}>Quality</button>
         <span className="muted">Showing: {mode === 'qty' ? 'how much is needed' : 'highest quality asked for'}</span>
       </div>
-      <div className="demand-board" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+      <div className="demand-board">
         {resources.map((r, i) => {
           const rows = open.filter((c) => c.material === r.name);
           const qty = demand(r.name);

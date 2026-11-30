@@ -3195,7 +3195,7 @@ html::after {
 
 /* ---- demand board: number flips between quantity and quality ---- */
 .demand-tile::after { transition: width 0.7s ease; }
-.demand-tile b.flip { animation: demand-flip 0.55s ease both; animation-delay: calc(var(--i, 0) * 14ms); }
+.demand-tile b.flip { animation: demand-flip 0.7s ease both; animation-delay: calc(var(--i, 0) * 25ms); }
 @keyframes demand-flip {
   0% { opacity: 0; transform: translateY(-8px) rotateX(70deg); }
   100% { opacity: 1; transform: none; }
