@@ -76,9 +76,12 @@ export default function Contracts({ current, members }: Props) {
 
   // Close the pop-up with Escape and stop the page scrolling behind it, like the catalogue.
   useEffect(() => {
-    if (!openId) return;
+    if (!openId && !showForm) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenId(null);
+      if (e.key === 'Escape') {
+        setOpenId(null);
+        setShowForm(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -87,7 +90,7 @@ export default function Contracts({ current, members }: Props) {
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [openId]);
+  }, [openId, showForm]);
 
   const codes = useMemo(() => makeCodes(resources.map((r) => r.name)), [resources]);
   const memberName = (id: string | null) => (id ? (members.find((m) => m.id === id)?.name ?? id) : '');
@@ -181,21 +184,31 @@ export default function Contracts({ current, members }: Props) {
 
       <div className="contracts-head">
         <h2>Hot acquisitions</h2>
-        {current && <button onClick={() => setShowForm((s) => !s)}>{showForm ? 'Close' : 'Post a request'}</button>}
+        {current && <button onClick={() => setShowForm(true)}>Post a request</button>}
       </div>
       {showForm && current && (
-        <RequestForm
-          resources={resources}
-          materials={materials}
-          prices={prices}
-          member={current}
-          initial={picked}
-          onDone={() => {
-            setShowForm(false);
-            void load();
-          }}
-          onError={setError}
-        />
+        <div className="modal-backdrop" onClick={() => setShowForm(false)}>
+          <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">
+              ×
+            </button>
+            <h3>Post a request</h3>
+            {error && <p className="error">{error}</p>}
+            <RequestForm
+              resources={resources}
+              materials={materials}
+              prices={prices}
+              member={current}
+              initial={picked}
+              onDone={() => {
+                setShowForm(false);
+                setError(null);
+                void load();
+              }}
+              onError={setError}
+            />
+          </div>
+        </div>
       )}
       <div className="card-grid">{hot.length ? hot.map(card) : <p className="muted">Nothing marked hot.</p>}</div>
 
