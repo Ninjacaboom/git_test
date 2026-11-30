@@ -15,7 +15,8 @@ import {
   type Member,
   type Resource,
 } from './api';
-import { BANDS } from './quality';
+import QualitySlider from './QualitySlider';
+import { qualityAt } from './quality';
 import { ORES, chanceAtLeast, findMarketPrice, formatChance, materialPrice } from './pricing';
 
 type Props = { current: Member | null; members: Member[] };
@@ -171,7 +172,7 @@ function RequestForm(props: {
   onError: (m: string) => void;
 }) {
   const [material, setMaterial] = useState(props.initial ?? props.resources[0]?.name ?? '');
-  const [qual, setQual] = useState(0);
+  const [position, setPosition] = useState(500); // 500 = left end = any quality
   const [quantity, setQuantity] = useState('10');
   const [reward, setReward] = useState('');
   const [hot, setHot] = useState(false);
@@ -180,16 +181,10 @@ function RequestForm(props: {
   const ore = ORES.find((o) => o.name === material);
   const lo = material === 'Torite' ? 650 : 500; // slider start = "any"; the material rolls from lo + 1 up
   const matName = props.resources.find((r) => r.name === material)?.material ?? material;
-  // The real qualities this material exists at; the slider locks onto these.
-  const stops = (props.materials.find((m) => m.name === matName)?.tiers ?? [])
-    .map((t) => t.quality)
-    .filter((v) => v > lo)
-    .sort((a, b) => a - b);
-  const snap = (v: number): number => {
-    if (v <= lo || stops.length === 0) return v <= lo ? lo : v;
-    return stops.reduce((best, s) => (Math.abs(s - v) < Math.abs(best - v) ? s : best), stops[0]);
-  };
-  const q = qual > lo ? snap(qual) : 0;
+  // The real qualities this material exists at (only ones it can actually roll).
+  const tiers = (props.materials.find((m) => m.name === matName)?.tiers ?? []).filter((t) => t.quality > lo);
+  const real = tiers.length > 0 ? qualityAt(position, tiers) : position;
+  const q = position <= 500 ? 0 : Math.max(real, lo + 1);
   const chance = q > 0 && ore ? chanceAtLeast(q, ore.classId) : null;
   const market = findMarketPrice(material, props.prices);
   const suggested = market && ore && q > 0 ? materialPrice(market.price, q, ore.classId) : market ? Math.round(market.price) : null;
@@ -220,43 +215,11 @@ function RequestForm(props: {
       <div className="band-slider">
         <div className="band-readout">
           <b>{q === 0 ? 'Any quality' : `${q}+ quality`}</b>
-          <input
-            className="band-num"
-            type="number"
-            min={lo + 1}
-            max={1000}
-            value={q === 0 ? '' : q}
-            placeholder="any"
-            onChange={(e) => setQual(e.target.value === '' ? lo : snap(Math.min(1000, Math.max(lo, Number(e.target.value)))))}
-            aria-label="Exact minimum quality"
-          />
-          {stops.length > 0 && q > 0 && <span className="muted"> · locked to a real {matName} quality</span>}
+          {q > 0 && <span className="muted"> · real {matName} quality</span>}
           {chance !== null && <span className="muted"> · {formatChance(chance)} of rocks roll this or better</span>}
         </div>
-        <div className="band-bar">
-          {BANDS.filter((b) => b.to > lo && b.from < 1000).map((b) => {
-            const from = Math.max(b.from, lo + 1);
-            return <span key={b.from} style={{ flex: b.to + 1 - from, background: b.color }} />;
-          })}
-          <span style={{ flex: 0.5, background: BANDS[BANDS.length - 1].color }} />
-        </div>
-        <input
-          type="range"
-          min={lo}
-          max={1000}
-          step={1}
-          value={q === 0 ? lo : q}
-          onChange={(e) => setQual(snap(Number(e.target.value)))}
-          aria-label="Minimum quality"
-        />
-        <div className="band-ticks">
-          <span style={{ left: 0 }}>Any</span>
-          {stops.map((v) => (
-            <span key={v} className={v === q ? 'on' : ''} style={{ left: `${((v - lo) / (1000 - lo)) * 100}%` }}>
-              {v}
-            </span>
-          ))}
-        </div>
+        <QualitySlider position={position} tiers={tiers} label={material} onChange={setPosition} />
+        <p className="muted small">Slide to the left end for any quality. Anywhere inside a coloured band locks to that band&apos;s real quality.</p>
       </div>
       <input type="number" min="0" value={reward} onChange={(e) => setReward(e.target.value)} placeholder="aUEC per unit (optional)" />
       {suggested && (
