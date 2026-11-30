@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getContracts, getLots, getResources, type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
-import { compact, makeCodes } from './Contracts';
+import { compact, makeCodes, qtyLabel, toDisplayQty } from './Contracts';
 
 type Props = {
   current: Member | null;
@@ -47,7 +47,8 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const squadMembers = squadron ? members.filter((m) => m.squadronId === squadron.id).length : 0;
 
   const codes = makeCodes(resources.map((r) => r.name));
-  const demand = (m: string) => open.filter((c) => c.material === m).reduce((t, c) => t + c.quantity, 0);
+  const unitOf = (m: string) => resources.find((r) => r.name === m)?.unitType ?? 'SCU';
+  const demand = (m: string) => toDisplayQty(open.filter((c) => c.material === m).reduce((t, c) => t + c.quantity, 0), unitOf(m));
   const maxDemand = Math.max(0, ...resources.map((r) => demand(r.name)));
 
   return (
@@ -71,7 +72,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
                 <small>CONTRACT · CRAFTING MATERIAL</small>
                 <h3>{topHot.material}</h3>
                 <p className="muted">
-                  {topHot.quantity} needed · {topHot.minQuality > 0 ? `${topHot.minQuality}+ quality` : 'any quality'}
+                  {qtyLabel(topHot.quantity, unitOf(topHot.material))} needed · {topHot.minQuality > 0 ? `${topHot.minQuality}+ quality` : 'any quality'}
                   {topHot.rewardPerUnit ? ` · ${topHot.rewardPerUnit.toLocaleString()} aUEC each` : ''}
                 </p>
                 <div className="hero-row">
@@ -127,7 +128,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
       <div className="demand-board">
         {resources.map((r) => {
           const rows = open.filter((c) => c.material === r.name);
-          const qty = rows.reduce((t, c) => t + c.quantity, 0);
+          const qty = demand(r.name);
           const isHot = rows.some((c) => c.hot);
           const level = maxDemand > 0 ? qty / maxDemand : 0;
           return (
@@ -136,7 +137,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
               type="button"
               className={`demand-tile${qty ? (isHot ? ' hot' : ' need') : ''}`}
               style={{ ['--fill' as string]: `${Math.round(level * 100)}%` }}
-              title={qty ? `${r.name}: ${rows.length} open request${rows.length > 1 ? 's' : ''}, ${qty} ${r.unitType}${isHot ? ' (hot)' : ''}` : `${r.name}: no open requests`}
+              title={qty ? `${r.name}: ${rows.length} open request${rows.length > 1 ? 's' : ''}, ${qtyLabel(rows.reduce((t, c) => t + c.quantity, 0), r.unitType)}${isHot ? ' (hot)' : ''}` : `${r.name}: no open requests`}
               onClick={() => go('contracts')}
             >
               <span>{codes.get(r.name)}</span>
@@ -146,7 +147,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
         })}
       </div>
       <p className="muted demand-legend">
-        Number = total quantity requested in open contracts. <span className="dl need">blue</span> = wanted,{' '}
+        Number = total requested in open contracts (cSCU for ores, units for harvestables; 100 cSCU = 1 SCU). <span className="dl need">blue</span> = wanted,{' '}
         <span className="dl hot">red</span> = at least one hot request, grey = no demand. The bar under each tile shows demand
         compared with the most wanted material.
       </p>

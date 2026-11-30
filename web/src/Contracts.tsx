@@ -38,6 +38,12 @@ export function makeCodes(names: string[]): Map<string, string> {
   return out;
 }
 
+/** Ores and metals are counted in cSCU (1 SCU = 100 cSCU); harvestables in units. Stored quantity stays in SCU. */
+export const isScu = (unitType: string) => unitType === 'SCU';
+export const toDisplayQty = (stored: number, unitType: string) => (isScu(unitType) ? Math.round(stored * 100) : stored);
+export const fromDisplayQty = (shown: number, unitType: string) => (isScu(unitType) ? shown / 100 : shown);
+export const qtyLabel = (stored: number, unitType: string) => `${toDisplayQty(stored, unitType)} ${isScu(unitType) ? 'cSCU' : 'units'}`;
+
 export function compact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
@@ -88,9 +94,9 @@ export default function Contracts({ current, members }: Props) {
           <span className="muted">{c.status}</span>
         </div>
         <div>
-          {c.quantity} {unit(c.material)} · {c.minQuality > 0 ? `${c.minQuality}+ quality` : 'any quality'}
+          {qtyLabel(c.quantity, unit(c.material))} · {c.minQuality > 0 ? `${c.minQuality}+ quality` : 'any quality'}
         </div>
-        <div>{c.rewardPerUnit ? `${c.rewardPerUnit.toLocaleString()} aUEC per ${unit(c.material)}` : 'Reward by agreement'}</div>
+        <div>{c.rewardPerUnit ? `${c.rewardPerUnit.toLocaleString()} aUEC per ${isScu(unit(c.material)) ? 'SCU' : 'unit'}` : 'Reward by agreement'}</div>
         {c.notes && <div className="muted">{c.notes}</div>}
         <div className="muted">
           Posted by {memberName(c.postedByMemberId)}
@@ -173,11 +179,12 @@ function RequestForm(props: {
 }) {
   const [material, setMaterial] = useState(props.initial ?? props.resources[0]?.name ?? '');
   const [position, setPosition] = useState(500); // 500 = left end = any quality
-  const [quantity, setQuantity] = useState('10');
+  const [quantity, setQuantity] = useState('100');
   const [reward, setReward] = useState('');
   const [hot, setHot] = useState(false);
   const [notes, setNotes] = useState('');
 
+  const unitType = props.resources.find((r) => r.name === material)?.unitType ?? 'SCU';
   const ore = ORES.find((o) => o.name === material);
   const lo = material === 'Torite' ? 650 : 500; // slider start = "any"; the material rolls from lo + 1 up
   const matName = props.resources.find((r) => r.name === material)?.material ?? material;
@@ -193,7 +200,7 @@ function RequestForm(props: {
     e.preventDefault();
     createContract({
       material,
-      quantity: Number(quantity),
+      quantity: fromDisplayQty(Number(quantity), unitType),
       minQuality: q,
       rewardPerUnit: reward ? Number(reward) : null,
       postedByMemberId: props.member.id,
@@ -211,7 +218,7 @@ function RequestForm(props: {
           <option key={r.id}>{r.name}</option>
         ))}
       </select>
-      <input type="number" min="0.01" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Quantity" />
+      <input type="number" min="1" step="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder={isScu(unitType) ? 'Quantity (cSCU, 100 = 1 SCU)' : 'Quantity (units)'} />
       <div className="band-slider">
         <div className="band-readout">
           <b>{q === 0 ? 'Any quality' : `${q}+ quality`}</b>
