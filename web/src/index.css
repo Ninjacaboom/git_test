@@ -3322,7 +3322,10 @@ html::after {
 .embedded-detail .detail { padding: 0; }
 
 /* Post pop-up: a fixed layout. Form on the left, the item's sliders and stats on the right (they just appear). */
-.post-modal { min-height: min(780px, 90vh); }
+.post-modal {
+  height: min(800px, calc(100vh - 4rem));
+  overflow: hidden; /* the size never changes: search results float, the item pane scrolls inside if it must */
+}
 
 @media (min-width: 1000px) {
   .list-form.wide {
@@ -3360,6 +3363,19 @@ html::after {
 
 /* The sliders keep their coloured bands (the form's input style was painting over them). */
 .list-form input.qinput:not([type='checkbox']) { background: transparent; border: 0; padding: 0; width: 100%; }
-.embedded-detail .qband:not(.active):not(.blocked) { opacity: 0.4; }
-.embedded-detail .qband.active { opacity: 1; box-shadow: inset 0 0 0 2px #fff, 0 0 8px rgba(255, 255, 255, 0.35); }
 .embedded-detail .slot { min-width: 0; }
+
+@media (min-width: 1000px) {
+  .post-modal .list-form.wide { height: 100%; position: relative; grid-template-rows: none; grid-auto-rows: min-content; }
+  .post-modal .list-form.wide > .embedded-detail { max-height: calc(min(800px, 100vh - 4rem) - 3rem); overflow-y: auto; }
+}
+/* Search results float over the form instead of pushing it down. */
+.post-modal .list-matches {
+  position: absolute;
+  z-index: 5;
+  width: min(400px, 100%);
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
