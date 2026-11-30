@@ -188,6 +188,13 @@ function Chat(props: {
   const involved = isRequester || current?.id === sub.supplierMemberId;
   const pending = sub.status === 'Pending';
 
+  const send = () => {
+    const t = text.trim();
+    if (!t || !current) return;
+    setText('');
+    void act(() => sendChatMessage(sub.id, current.id, t));
+  };
+
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'nearest' });
   }, [sub.messages.length]);
@@ -215,12 +222,21 @@ function Chat(props: {
           className="chat-input"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
-            if (!text.trim()) return;
-            void act(() => sendChatMessage(sub.id, current.id, text.trim()));
-            setText('');
+            send();
           }}
         >
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message…" />
+          <input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e: { key: string; preventDefault: () => void }) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                send();
+              }
+            }}
+            placeholder="Message… (Enter to send)"
+            enterKeyHint="send"
+          />
           <button type="submit">Send</button>
         </form>
       )}
