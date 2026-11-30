@@ -9,7 +9,6 @@ export type Filters = {
   category: string; // '' = all
   source: '' | 'crafted' | 'other';
   seller: '' | 'member' | 'squadron';
-  advertiser: string;
   qFrom: string;
   qTo: string;
   pFrom: string;
@@ -23,7 +22,6 @@ export const NO_FILTERS: Filters = {
   category: '',
   source: '',
   seller: '',
-  advertiser: '',
   qFrom: '',
   qTo: '',
   pFrom: '',
@@ -42,7 +40,7 @@ export const SORTS: { id: Sort; label: string }[] = [
 
 /** How many filters (besides the sort) are switched on, for the "Clear" button. */
 export const activeCount = (f: Filters) =>
-  [f.q, f.kind !== 'all' ? f.kind : '', f.category, f.source, f.seller, f.advertiser, f.qFrom, f.qTo, f.pFrom, f.pTo].filter(Boolean).length;
+  [f.q, f.kind !== 'all' ? f.kind : '', f.category, f.source, f.seller, f.qFrom, f.qTo, f.pFrom, f.pTo].filter(Boolean).length;
 
 /** Narrow a list of lots with the market filters, then sort it. */
 export function applyFilters(
@@ -51,7 +49,6 @@ export function applyFilters(
   names: { member: (id: string) => string; owner: (l: Lot) => string },
 ): Lot[] {
   const q = f.q.trim().toLowerCase();
-  const adv = f.advertiser.trim().toLowerCase();
   const num = (s: string) => (s.trim() === '' || Number.isNaN(Number(s)) ? null : Number(s));
   const qFrom = num(f.qFrom);
   const qTo = num(f.qTo);
@@ -64,7 +61,6 @@ export function applyFilters(
     if (f.source === 'crafted' && !l.recipeId) return false;
     if (f.source === 'other' && l.recipeId) return false;
     if (f.seller && l.ownerKind !== f.seller) return false;
-    if (adv && !names.owner(l).toLowerCase().includes(adv) && !names.member(l.madeByMemberId).toLowerCase().includes(adv)) return false;
     if (qFrom !== null && (l.quality === null || l.quality < qFrom)) return false;
     if (qTo !== null && (l.quality === null || l.quality > qTo)) return false;
     if (pFrom !== null && (l.priceAuec === null || l.priceAuec < pFrom)) return false;

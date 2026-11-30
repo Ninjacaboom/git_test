@@ -75,7 +75,6 @@ export default function MarketFilters({ filters: f, onChange, lots, shown }: Pro
       </div>
 
       <div className="mf-row">
-        <input className="mf-in" value={f.advertiser} onChange={(e) => set({ advertiser: e.target.value })} placeholder="Advertiser" aria-label="Advertiser" />
         <input className="mf-in" type="number" min="0" max="1000" value={f.qFrom} onChange={(e) => set({ qFrom: e.target.value })} placeholder="Quality from" aria-label="Quality from" />
         <input className="mf-in" type="number" min="0" max="1000" value={f.qTo} onChange={(e) => set({ qTo: e.target.value })} placeholder="Quality to" aria-label="Quality to" />
         <input className="mf-in" type="number" min="0" value={f.pFrom} onChange={(e) => set({ pFrom: e.target.value })} placeholder="Price from (aUEC)" aria-label="Price from" />
