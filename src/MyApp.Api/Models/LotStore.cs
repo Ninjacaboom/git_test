@@ -48,6 +48,18 @@ public class LotStore
         }
     }
 
+    public Lot? Update(string id, Func<Lot, Lot> change)
+    {
+        lock (_lock)
+        {
+            var i = _lots.FindIndex(l => l.Id == id);
+            if (i < 0) return null;
+            _lots[i] = change(_lots[i]);
+            Save();
+            return _lots[i];
+        }
+    }
+
     public bool Remove(string id)
     {
         lock (_lock)

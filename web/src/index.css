@@ -3252,3 +3252,14 @@ html::after {
 .chat-input input { flex: 1; }
 .chat-received { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
 .chat-received input { width: 5.5rem; }
+
+/* ---- squad support: commander approvals on WTBs ---- */
+.tab-count { margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #000; font-size: 11px; }
+.lot-support { margin-top: 6px; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.lot-support.support-approved { color: #5eead4; }
+.lot-support.support-declined { color: #ff7a7a; }
+.support-needs { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0; }
+.support-needs small { flex: 1 1 100%; color: var(--muted); letter-spacing: 0.1em; }
+.support-card.support-approved { border-color: #5eead4; }
+.support-card.support-declined { opacity: 0.6; }
+.squad-badge { background: #5eead4; color: #000; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; }

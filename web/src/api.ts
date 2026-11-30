@@ -104,7 +104,7 @@ export const getStats = (id: string, qualities: Record<string, number>) =>
 
 // ---- Members, squadrons and stock lots (stand-ins until the NOVA portal supplies members) ----
 
-export type Squadron = { id: string; name: string; division: string };
+export type Squadron = { id: string; name: string; division: string; commanderMemberId?: string | null };
 export type Member = { id: string; name: string; squadronId: string | null; division: string };
 
 export type LotStage = 'Squadron' | 'Priority' | 'Public' | 'Claimed' | 'Sold';
@@ -134,6 +134,9 @@ export type Lot = {
   notes: string | null;
   /** Material quality asked for in each slot (slot display name -> quality), e.g. for an order from the catalogue. */
   slotQualities: Record<string, number> | null;
+  /** For a squadron member's WTB: waiting for the commander, then Approved or Declined. */
+  supportStatus?: 'Pending' | 'Approved' | 'Declined' | null;
+  supportDecidedBy?: string | null;
 };
 
 /** Categories for items that are not in the crafting catalogue. Keep in step with CustomCategories in Lot.cs. */
@@ -253,6 +256,9 @@ export type Contract = {
   completedAt?: string | null;
   /** Members who said they are actively looking for this. */
   interestedMemberIds?: string[] | null;
+  /** Set when a squadron commander approved a WTB and this contract was created from it. */
+  sourceLotId?: string | null;
+  squadFunded?: boolean;
   hot: boolean;
   notes: string | null;
 };
@@ -353,3 +359,6 @@ export const getDeliveries = (material?: string) =>
 
 export const getSubmissions = (memberId?: string) =>
   request<Submission[]>(`/api/submissions${memberId ? `?memberId=${encodeURIComponent(memberId)}` : ''}`);
+
+export const decideSupport = (lotId: string, memberId: string, approve: boolean) =>
+  postJson<Lot>(`/api/lots/${encodeURIComponent(lotId)}/support`, { memberId, approve });

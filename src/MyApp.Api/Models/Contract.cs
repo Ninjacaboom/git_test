@@ -20,7 +20,9 @@ public record Contract(
     bool Hot,
     string? Notes,
     DateTime? CompletedAt = null,
-    List<string>? InterestedMemberIds = null);
+    List<string>? InterestedMemberIds = null,
+    string? SourceLotId = null,
+    bool SquadFunded = false);
 
 /// <summary>Body for posting a contract. Whoever is posting it is PostedByMemberId.</summary>
 public record NewContract(

@@ -108,6 +108,7 @@ export default function Contracts({ current, members }: Props) {
         <div className="contract-top">
           <strong>{c.material}</strong>
           {c.hot && <span className="badge hot-badge">HOT</span>}
+          {c.squadFunded && <span className="badge squad-badge">SQUAD FUNDED</span>}
           <span className="muted">{c.status}</span>
         </div>
         <div>

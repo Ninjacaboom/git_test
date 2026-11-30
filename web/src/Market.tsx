@@ -18,8 +18,9 @@ import { prettyType } from './format';
 import { compsFor, listingsFor } from './comps';
 import LotCard from './LotCard';
 import PriceGuide from './PriceGuide';
+import SquadRequests from './SquadRequests';
 
-type Tab = 'public' | 'squadron' | 'mine' | 'prices';
+type Tab = 'public' | 'squadron' | 'mine' | 'support' | 'prices';
 
 const KINDS: { id: LotKind | 'all'; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -32,6 +33,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'public', label: 'Public market' },
   { id: 'squadron', label: 'My squadron' },
   { id: 'mine', label: 'My items' },
+  { id: 'support', label: 'Squad requests' },
   { id: 'prices', label: 'Price guide' },
 ];
 
@@ -71,11 +73,20 @@ export default function Market({ current, members, squadrons }: Props) {
           ? byKind.filter((l) => l.ownerKind === 'squadron' && l.ownerId === current.squadronId)
           : [];
       case 'prices':
+      case 'support':
         return [];
       case 'mine':
         return current ? byKind.filter((l) => l.ownerKind === 'member' && l.ownerId === current.id) : [];
     }
   }, [lots, tab, current, kindFilter]);
+
+  // A squadron commander also sees their members' WTBs, to approve or decline financial support.
+  const myCommandedSquadrons = squadrons.filter((s) => s.commanderMemberId && s.commanderMemberId === current?.id).map((s) => s.id);
+  const isCommander = myCommandedSquadrons.length > 0;
+  const squadLots = (lots ?? []).filter(
+    (l) => l.supportStatus && myCommandedSquadrons.includes(members.find((m) => m.id === l.ownerId)?.squadronId ?? ''),
+  );
+  const pendingSupport = squadLots.filter((l) => l.supportStatus === 'Pending').length;
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.name ?? id;
   const ownerName = (l: Lot) =>
@@ -87,7 +98,7 @@ export default function Market({ current, members, squadrons }: Props) {
     <section className="market">
       <div className="market-bar">
         <div className="market-tabs" role="tablist">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== 'support' || isCommander).map((t) => (
             <button
               key={t.id}
               type="button"
@@ -97,6 +108,7 @@ export default function Market({ current, members, squadrons }: Props) {
               onClick={() => setTab(t.id)}
             >
               {t.label}
+              {t.id === 'support' && pendingSupport > 0 && <span className="tab-count">{pendingSupport}</span>}
             </button>
           ))}
         </div>
@@ -111,7 +123,7 @@ export default function Market({ current, members, squadrons }: Props) {
         </button>
       </div>
 
-      {tab !== 'prices' && (
+      {tab !== 'prices' && tab !== 'support' && (
         <div className="kind-filter" role="group" aria-label="Post type">
           {KINDS.map((k) => (
             <button
@@ -145,12 +157,15 @@ export default function Market({ current, members, squadrons }: Props) {
         <p className="muted">{current.name} is not in a squadron.</p>
       )}
 
-      {tab !== 'prices' && lots === null && !error && <p className="muted">Loading…</p>}
-      {tab !== 'prices' && lots !== null && visible.length === 0 && (tab === 'public' || current) && (
+      {tab !== 'prices' && tab !== 'support' && lots === null && !error && <p className="muted">Loading…</p>}
+      {tab !== 'prices' && tab !== 'support' && lots !== null && visible.length === 0 && (tab === 'public' || current) && (
         <p className="muted">Nothing here yet.</p>
       )}
 
       {tab === 'prices' && <PriceGuide />}
+      {tab === 'support' && current && isCommander && (
+        <SquadRequests lots={squadLots} commander={current} members={members} onChanged={reload} />
+      )}
 
       <div className="lot-grid">
         {visible.map((l) => (

@@ -30,7 +30,9 @@ public record Lot(
     string Kind = "WTS",
     string? Wanted = null,
     string? Notes = null,
-    Dictionary<string, int>? SlotQualities = null);
+    Dictionary<string, int>? SlotQualities = null,
+    string? SupportStatus = null,
+    string? SupportDecidedBy = null);
 
 /// <summary>Body for creating a lot. Whoever is making it is MadeByMemberId.</summary>
 public record NewLot(
@@ -63,6 +65,20 @@ public static class CustomCategories
         "Other",
     ];
 }
+
+/// <summary>
+/// A squadron member's WTB for a crafted item goes to their squadron commander, who can approve or decline
+/// financial support. Approving creates material contracts for what the item is made from.
+/// </summary>
+public static class SupportStatuses
+{
+    public const string Pending = "Pending";
+    public const string Approved = "Approved";
+    public const string Declined = "Declined";
+}
+
+/// <summary>Body for a commander's decision on a WTB.</summary>
+public record SupportDecision(string MemberId, bool Approve);
 
 public static class LotKinds
 {

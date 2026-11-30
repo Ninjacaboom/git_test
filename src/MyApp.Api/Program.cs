@@ -151,7 +151,12 @@ app.MapPost("/api/lots", (NewLot input) =>
         kind,
         kind == LotKinds.Trade ? input.Wanted!.Trim() : null,
         notes,
-        slotQualities);
+        slotQualities,
+        // A squadron member's WTB for a crafted item waits for their commander to approve or decline support.
+        SupportStatus: kind == LotKinds.Buy && recipeId != "" && member.SquadronId is not null
+            && Org.FindSquadron(member.SquadronId)?.CommanderMemberId is { } cmdr && cmdr != member.Id
+            ? SupportStatuses.Pending
+            : null);
     return Results.Created($"/api/lots/{lot.Id}", lots.Add(lot));
 });
 
@@ -234,6 +239,63 @@ app.MapDelete("/api/contracts/{id}", (string id, string memberId) =>
     if (contract.PostedByMemberId != memberId || contract.Status != ContractStatuses.Open)
         return Results.BadRequest(new { error = "Only the poster can cancel, and only while it is still open." });
     return contracts.Remove(id) ? Results.NoContent() : Results.NotFound();
+});
+
+// A commander approves or declines support for a squad member's WTB. Body: { "memberId": "m-vance", "approve": true }
+// Approving creates contracts for the materials the item is made from, posted for the member who wants it.
+app.MapPost("/api/lots/{id}/support", (string id, SupportDecision input) =>
+{
+    if (lots.Get(id) is not { } lot) return Results.NotFound();
+    if (lot.SupportStatus != SupportStatuses.Pending)
+        return Results.BadRequest(new { error = "This request is not waiting for a decision." });
+    var owner = Org.FindMember(lot.OwnerId);
+    var squadron = Org.FindSquadron(owner?.SquadronId);
+    if (owner is null || squadron?.CommanderMemberId is null || squadron.CommanderMemberId != input.MemberId)
+        return Results.BadRequest(new { error = "Only the squadron commander can decide this." });
+    var commander = Org.FindMember(input.MemberId)!;
+
+    if (input.Approve)
+    {
+        if (bank.GetRecipe(lot.RecipeId) is not { } recipe)
+            return Results.BadRequest(new { error = "Cannot find the recipe for this item." });
+
+        // One contract per material and minimum quality, with the quantity for the whole order.
+        var needs = new Dictionary<(string Material, int Quality), double>();
+        foreach (var slot in recipe.Slots)
+        {
+            var quality = lot.SlotQualities is not null && lot.SlotQualities.TryGetValue(slot.DisplayName, out var q)
+                ? q
+                : lot.Quality ?? 0;
+            foreach (var cost in slot.Costs)
+            {
+                var key = (cost.Material, quality);
+                needs[key] = needs.GetValueOrDefault(key) + cost.Quantity * lot.Quantity;
+            }
+        }
+        foreach (var ((material, quality), quantity) in needs)
+        {
+            contracts.Add(new Contract(
+                Guid.NewGuid().ToString("N")[..8],
+                material,
+                Math.Round(quantity, 4),
+                quality,
+                null,
+                owner.Id,
+                DateTime.UtcNow,
+                ContractStatuses.Open,
+                null,
+                false,
+                $"Squad funded: for {owner.Name}'s WTB of {lot.Quantity}x {lot.ItemName} (approved by {commander.Name})",
+                SourceLotId: lot.Id,
+                SquadFunded: true));
+        }
+    }
+
+    return Results.Ok(lots.Update(id, l => l with
+    {
+        SupportStatus = input.Approve ? SupportStatuses.Approved : SupportStatuses.Declined,
+        SupportDecidedBy = input.MemberId,
+    }));
 });
 
 // ---- Interest, offers, chat and confirmed deliveries on contracts ----

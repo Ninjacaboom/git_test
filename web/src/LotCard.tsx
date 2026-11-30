@@ -52,6 +52,11 @@ export default function LotCard({ lot: l, ownerName, madeBy }: { lot: Lot; owner
         </div>
       )}
       {l.notes && <div className="lot-notes">{l.notes}</div>}
+      {l.supportStatus && (
+        <div className={`lot-support support-${l.supportStatus.toLowerCase()}`}>
+          Squad support: {l.supportStatus === 'Pending' ? 'waiting for your commander' : l.supportStatus}
+        </div>
+      )}
       <div className="lot-price">
         {l.priceAuec == null
           ? l.kind === 'WTT'
