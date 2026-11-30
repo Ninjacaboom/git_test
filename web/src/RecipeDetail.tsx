@@ -119,7 +119,7 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
     <article className="detail">
       <h2>{recipe.name}</h2>
       <p className="meta">{meta.join(' · ')}</p>
-      <p className="meta">Craft time: {formatDuration(recipe.craftTimeSeconds)}</p>
+      {!embedded && <p className="meta">Craft time: {formatDuration(recipe.craftTimeSeconds)}</p>}
       {!embedded && <OrderPanel recipe={recipe} qualities={qualities} member={member} onViewMarket={onViewMarket} />}
 
       <div className="stat-panels">
@@ -162,7 +162,7 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
       </section>
       </div>
 
-      {recipe.skins.length > 0 && (
+      {!embedded && recipe.skins.length > 0 && (
         <section>
           <h3>Skins ({recipe.skins.length})</h3>
           <ul className="chips">
@@ -183,12 +183,12 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
 
       <section>
         <h3>Materials and quality</h3>
-        <p className="muted small">
+        {!embedded && <p className="muted small">
           Move the slider into a quality section. Anywhere inside a section gives that
           section's material quality. The{' '}
           <span className="key-mark">coloured lines</span> are the qualities that material is found at, and the
           dashed line is 500, the quality of NPC-store items.
-        </p>
+        </p>}
         <div className="slots">
           {recipe.slots.map((slot) => {
             const affects = [...new Set(slot.modifiers.map((m) => m.stat))];
@@ -219,7 +219,7 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
         </div>
       </section>
 
-      <section>
+      {!embedded && <section>
         <h3>Total materials</h3>
         <ul className="totals">
           {totals.map((t) => (
@@ -228,7 +228,7 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
             </li>
           ))}
         </ul>
-      </section>
+      </section>}
     </article>
   );
 }

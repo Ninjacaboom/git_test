@@ -145,7 +145,7 @@ export default function Market({ current, members, squadrons }: Props) {
 
       {showForm && current && (
         <div className="modal-backdrop" onClick={() => setShowForm(false)}>
-          <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div className="modal post-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <button className="modal-close" onClick={() => setShowForm(false)} aria-label="Close">
               ×
             </button>
@@ -279,7 +279,7 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
   }
 
   return (
-    <form className={`list-form${picked && source === 'catalogue' ? ' wide' : ''}`} onSubmit={submit}>
+    <form className="list-form wide" onSubmit={submit}>
       <div className="form-title">Post as {member.name}</div>
 
       <div className="kind-filter" role="group" aria-label="Post type">
@@ -320,7 +320,16 @@ function ListForm({ member, onDone }: { member: Member; onDone: () => void }) {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search the catalogue…" />
         )}
       </label>
-      {picked && (
+      {!(picked && source === 'catalogue') && (
+        <div className="embedded-detail placeholder">
+          <p className="muted">
+            {source === 'catalogue'
+              ? 'Pick a crafted item on the left. Its stats and material qualities appear here, and you set each quality with the sliders.'
+              : 'Other items (medals, attachments, looted gear) have no crafting stats, so there is nothing to set here.'}
+          </p>
+        </div>
+      )}
+      {picked && source === 'catalogue' && (
         <div
           className="embedded-detail"
           onClick={(e: { target: EventTarget; preventDefault: () => void }) => {

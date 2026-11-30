@@ -63,7 +63,7 @@ export default function QualitySlider({ position, tiers, label, redundant, onCha
     <div className="qslider">
       <div className="qreadout">
         <span>
-          Quality <strong>{quality}</strong> <span className="muted">· section {info.band}</span>
+          Quality <strong style={{ color: active.color }}>{quality}</strong> <span className="muted">· section {info.band}</span>
         </span>
         {info.note && <span className="muted small">{info.note}</span>}
       </div>
