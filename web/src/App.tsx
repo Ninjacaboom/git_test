@@ -159,6 +159,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <div className="hud-frame" aria-hidden="true" />
       <div className="hud-top">
         <span className="hud-corner left">NOVA.os // foundry</span>
         <nav className="hud-nav" aria-label="Pages">

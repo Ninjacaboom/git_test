@@ -3071,3 +3071,26 @@ button.list-row {
 .contract-card.hot {
   border-color: #3b82f6;
 }
+
+/* Big rounded frame around the whole screen, like the portal template. */
+.hud-frame {
+  position: fixed;
+  inset: 20px;
+  z-index: 0;
+  pointer-events: none;
+  border: 1px solid rgba(79, 195, 247, 0.22);
+  border-radius: 40px;
+  box-shadow:
+    inset 0 0 60px rgba(30, 100, 180, 0.18),
+    0 0 24px rgba(30, 100, 180, 0.12);
+  background:
+    linear-gradient(90deg, rgba(79, 195, 247, 0.5), transparent 14%) top / 100% 1px no-repeat,
+    linear-gradient(270deg, rgba(79, 195, 247, 0.5), transparent 14%) bottom / 100% 1px no-repeat;
+}
+
+@media (max-width: 800px) {
+  .hud-frame {
+    inset: 6px;
+    border-radius: 18px;
+  }
+}
