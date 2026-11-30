@@ -189,7 +189,7 @@ export default function RecipeDetail({ recipeId, onSelect, member, onViewMarket,
           <span className="key-mark">coloured lines</span> are the qualities that material is found at, and the
           dashed line is 500, the quality of NPC-store items.
         </p>}
-        <div className="slots">
+        <div className="slots" style={{ ['--cols' as string]: Math.min(Math.max(recipe.slots.length, 1), 4) }}>
           {recipe.slots.map((slot) => {
             const affects = [...new Set(slot.modifiers.map((m) => m.stat))];
 

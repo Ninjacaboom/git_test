@@ -3323,7 +3323,7 @@ html::after {
 
 /* Post pop-up: a fixed layout. Form on the left, the item's sliders and stats on the right (they just appear). */
 .post-modal {
-  height: min(800px, calc(100vh - 4rem));
+  height: min(880px, calc(100vh - 3rem));
   overflow: hidden; /* the size never changes: search results float, the item pane scrolls inside if it must */
 }
 
@@ -3350,7 +3350,7 @@ html::after {
     border-left: 1px solid var(--border);
   }
   .embedded-detail .detail h2 { font-size: 1.2rem; margin: 0 0 0.6rem; }
-  .embedded-detail .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .embedded-detail .slots { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
   .embedded-detail .stat-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -3367,7 +3367,7 @@ html::after {
 
 @media (min-width: 1000px) {
   .post-modal .list-form.wide { height: 100%; position: relative; grid-template-rows: none; grid-auto-rows: min-content; }
-  .post-modal .list-form.wide > .embedded-detail { max-height: calc(min(800px, 100vh - 4rem) - 3rem); overflow-y: auto; }
+  .post-modal .list-form.wide > .embedded-detail { max-height: calc(min(880px, 100vh - 3rem) - 3rem); overflow-y: auto; }
 }
 /* Search results float over the form instead of pushing it down. */
 .post-modal .list-matches {
@@ -3383,3 +3383,11 @@ html::after {
 /* Search suggestions drop down right under the search box. */
 .item-search { position: relative; }
 .post-modal .item-search .list-matches { top: 100%; left: 0; right: auto; width: 100%; margin-top: 2px; }
+
+/* Compact item view inside the post pop-up so a whole item fits on screen. */
+.embedded-detail .stats td { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+.embedded-detail .stat-panel h3, .embedded-detail section h3 { margin-bottom: 0.3rem; }
+.embedded-detail .slot { padding: 0.45rem 0.6rem; gap: 0.15rem; }
+.embedded-detail .slot .muted.small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.embedded-detail .slot-head { flex-wrap: wrap; }
+.embedded-detail .meta { margin: 0.1rem 0; }
