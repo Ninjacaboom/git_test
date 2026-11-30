@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getContracts, getLots, type Contract, type Lot, type Member, type Squadron } from './api';
+import { getContracts, getLots, getResources, type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
+import { compact, makeCodes } from './Contracts';
 
 type Props = {
   current: Member | null;
@@ -27,10 +28,12 @@ function Label({ text, action, onAction }: { text: string; action?: string; onAc
 export default function Home({ current, members, squadrons, go }: Props) {
   const [contracts, setContracts] = useState<Contract[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
+  const [resources, setResources] = useState<Resource[]>([]);
 
   useEffect(() => {
     getContracts().then(setContracts).catch(() => undefined);
     getLots().then(setLots).catch(() => undefined);
+    getResources().then(setResources).catch(() => undefined);
   }, []);
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.name ?? id;
@@ -42,6 +45,10 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const mine = current ? lots.filter((l) => l.ownerKind === 'member' && l.ownerId === current.id).length : 0;
   const squadron = squadrons.find((s) => s.id === current?.squadronId) ?? squadrons[0] ?? null;
   const squadMembers = squadron ? members.filter((m) => m.squadronId === squadron.id).length : 0;
+
+  const codes = makeCodes(resources.map((r) => r.name));
+  const demand = (m: string) => open.filter((c) => c.material === m).reduce((t, c) => t + c.quantity, 0);
+  const maxDemand = Math.max(0, ...resources.map((r) => demand(r.name)));
 
   return (
     <section className="home">
@@ -115,6 +122,34 @@ export default function Home({ current, members, squadrons, go }: Props) {
           </div>
         </div>
       </div>
+
+      <Label text="// RESOURCE DEMAND" action="OPEN CONTRACTS" onAction={() => go('contracts')} />
+      <div className="demand-board">
+        {resources.map((r) => {
+          const rows = open.filter((c) => c.material === r.name);
+          const qty = rows.reduce((t, c) => t + c.quantity, 0);
+          const isHot = rows.some((c) => c.hot);
+          const level = maxDemand > 0 ? qty / maxDemand : 0;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              className={`demand-tile${qty ? (isHot ? ' hot' : ' need') : ''}`}
+              style={{ ['--fill' as string]: `${Math.round(level * 100)}%` }}
+              title={qty ? `${r.name}: ${rows.length} open request${rows.length > 1 ? 's' : ''}, ${qty} ${r.unitType}${isHot ? ' (hot)' : ''}` : `${r.name}: no open requests`}
+              onClick={() => go('contracts')}
+            >
+              <span>{codes.get(r.name)}</span>
+              <b>{qty ? compact(qty) : '—'}</b>
+            </button>
+          );
+        })}
+      </div>
+      <p className="muted demand-legend">
+        Number = total quantity requested in open contracts. <span className="dl need">blue</span> = wanted,{' '}
+        <span className="dl hot">red</span> = at least one hot request, grey = no demand. The bar under each tile shows demand
+        compared with the most wanted material.
+      </p>
     </section>
   );
 }

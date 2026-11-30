@@ -3094,3 +3094,69 @@ button.list-row {
     border-radius: 18px;
   }
 }
+
+/* ---- resource demand board on Home ---- */
+.demand-board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 6px;
+}
+
+.demand-tile {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px 9px;
+  border: 1px dotted var(--border);
+  border-radius: 6px;
+  background: var(--panel-bg);
+  color: var(--muted);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+.demand-tile::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: var(--fill, 0%);
+  background: currentColor;
+  opacity: 0.8;
+}
+
+.demand-tile b {
+  font-weight: 600;
+}
+
+.demand-tile.need {
+  color: #6ea8ff;
+  border-style: solid;
+}
+
+.demand-tile.hot {
+  color: #ff6b6b;
+  border-style: solid;
+  background: rgba(255, 80, 80, 0.07);
+}
+
+.demand-tile:hover {
+  border-color: var(--accent);
+}
+
+.demand-legend {
+  font-size: 0.85rem;
+}
+
+.dl.need {
+  color: #6ea8ff;
+}
+
+.dl.hot {
+  color: #ff6b6b;
+}

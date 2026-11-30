@@ -18,7 +18,7 @@ import { findMarketPrice } from './pricing';
 type Props = { current: Member | null; members: Member[] };
 
 /** A short code for a material, like the 4-letter tickers on a commodity board. Kept unique. */
-function makeCodes(names: string[]): Map<string, string> {
+export function makeCodes(names: string[]): Map<string, string> {
   const used = new Set<string>();
   const out = new Map<string, string>();
   for (const name of names) {
@@ -34,7 +34,7 @@ function makeCodes(names: string[]): Map<string, string> {
   return out;
 }
 
-function compact(n: number): string {
+export function compact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1000) return `${(n / 1000).toFixed(1)}K`;
   return String(Math.round(n));
