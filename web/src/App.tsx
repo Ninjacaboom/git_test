@@ -11,6 +11,15 @@ import Market from './Market';
 import Orders from './Orders';
 
 // The pages the top buttons switch between. Only the catalogue exists so far.
+const THEMES: { id: string; label: string; color: string }[] = [
+  { id: 'cyan', label: 'Cyan', color: '#4fc3f7' },
+  { id: 'forge', label: 'Forge amber', color: '#ffb347' },
+  { id: 'emerald', label: 'Emerald', color: '#4ade80' },
+  { id: 'violet', label: 'Violet', color: '#b794ff' },
+  { id: 'crimson', label: 'Crimson', color: '#ff6378' },
+  { id: 'steel', label: 'Steel', color: '#d6dee8' },
+];
+
 const PAGES = [
   { id: 'home', label: 'Home' },
   { id: 'catalogue', label: 'Catalogue' },
@@ -45,6 +54,21 @@ export default function App() {
   const gridRef = useRef<HTMLUListElement | null>(null);
   const pageSizeRef = useRef(DEFAULT_PAGE_SIZE);
   const pageRef = useRef(1);
+  const [theme, setTheme] = useState<string>(() => {
+    try {
+      return localStorage.getItem('theme') ?? 'forge';
+    } catch {
+      return 'forge';
+    }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      /* storage can be blocked; the theme just will not be remembered */
+    }
+  }, [theme]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<PageId>('home');
@@ -179,6 +203,20 @@ export default function App() {
           ))}
         </nav>
         <div className="hud-corner right">
+          <div className="theme-dots" role="group" aria-label="Colour theme">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                title={t.label}
+                aria-label={t.label}
+                aria-pressed={theme === t.id}
+                className={theme === t.id ? 'on' : undefined}
+                style={{ background: t.color }}
+                onClick={() => setTheme(t.id)}
+              />
+            ))}
+          </div>
           <span>SIGNED-IN AS</span>
           <select aria-label="Viewing as" value={current?.id ?? ''} onChange={(e) => choose(e.target.value)}>
             <option value="">Guest</option>
