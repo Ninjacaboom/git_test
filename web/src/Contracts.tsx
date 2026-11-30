@@ -13,7 +13,8 @@ import {
   type Member,
   type Resource,
 } from './api';
-import { findMarketPrice } from './pricing';
+import { BANDS } from './quality';
+import { ORES, chanceAtLeast, findMarketPrice, formatChance, materialPrice } from './pricing';
 
 type Props = { current: Member | null; members: Member[] };
 
@@ -137,6 +138,7 @@ export default function Contracts({ current, members }: Props) {
       {showForm && current && (
         <RequestForm
           resources={resources}
+          prices={prices}
           member={current}
           initial={picked}
           onDone={() => {
@@ -156,6 +158,7 @@ export default function Contracts({ current, members }: Props) {
 
 function RequestForm(props: {
   resources: Resource[];
+  prices: CommodityPrice[];
   member: Member;
   initial: string | null;
   onDone: () => void;
@@ -163,17 +166,25 @@ function RequestForm(props: {
 }) {
   const [material, setMaterial] = useState(props.initial ?? props.resources[0]?.name ?? '');
   const [quantity, setQuantity] = useState('10');
-  const [minQuality, setMinQuality] = useState('0');
+  const [stop, setStop] = useState(0); // index into the material's fixed bands
   const [reward, setReward] = useState('');
   const [hot, setHot] = useState(false);
   const [notes, setNotes] = useState('');
+
+  const ore = ORES.find((o) => o.name === material);
+  const floor = material === 'Torite' ? 651 : 500; // lowest quality this material can roll
+  const stops = [0, ...[600, 700, 800, 900, 950, 1000].filter((q) => q > floor)];
+  const q = stops[Math.min(stop, stops.length - 1)];
+  const chance = q > 0 && ore ? chanceAtLeast(q, ore.classId) : null;
+  const market = findMarketPrice(material, props.prices);
+  const suggested = market && ore && q > 0 ? materialPrice(market.price, q, ore.classId) : market ? Math.round(market.price) : null;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     createContract({
       material,
       quantity: Number(quantity),
-      minQuality: Number(minQuality) || 0,
+      minQuality: stops[stop] ?? 0,
       rewardPerUnit: reward ? Number(reward) : null,
       postedByMemberId: props.member.id,
       hot,
@@ -191,8 +202,37 @@ function RequestForm(props: {
         ))}
       </select>
       <input type="number" min="0.01" step="any" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Quantity" />
-      <input type="number" min="0" max="1000" value={minQuality} onChange={(e) => setMinQuality(e.target.value)} placeholder="Min quality (0 = any)" />
+      <div className="band-slider">
+        <div className="band-readout">
+          <b>{q === 0 ? 'Any quality' : `${q}+ quality`}</b>
+          {chance !== null && <span className="muted"> · {formatChance(chance)} of rocks roll this or better</span>}
+        </div>
+        <div className="band-bar">
+          {stops.map((v, i) => (
+            <span key={v} className={i <= stop ? 'on' : ''} style={{ background: v === 0 ? 'rgba(127,151,173,.5)' : BANDS.find((b) => v >= b.from && v <= b.to)?.color }} />
+          ))}
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={stops.length - 1}
+          step={1}
+          value={Math.min(stop, stops.length - 1)}
+          onChange={(e) => setStop(Number(e.target.value))}
+          aria-label="Minimum quality"
+        />
+        <div className="band-ticks">
+          {stops.map((v) => (
+            <span key={v}>{v === 0 ? 'Any' : v}</span>
+          ))}
+        </div>
+      </div>
       <input type="number" min="0" value={reward} onChange={(e) => setReward(e.target.value)} placeholder="aUEC per unit (optional)" />
+      {suggested && (
+        <button type="button" className="hud-btn" onClick={() => setReward(String(suggested))}>
+          Suggest {suggested.toLocaleString()} aUEC
+        </button>
+      )}
       <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes (optional)" />
       <label>
         <input type="checkbox" checked={hot} onChange={(e) => setHot(e.target.checked)} /> Hot (urgent)

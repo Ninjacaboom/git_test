@@ -3177,3 +3177,11 @@ html::after {
     border-radius: 18px;
   }
 }
+
+/* ---- contract form: quality slider that snaps to the material's fixed bands ---- */
+.band-slider { flex: 1 1 100%; max-width: 520px; display: flex; flex-direction: column; gap: 4px; }
+.band-bar { display: flex; gap: 3px; height: 6px; }
+.band-bar span { flex: 1; opacity: 0.3; border-radius: 2px; }
+.band-bar span.on { opacity: 1; }
+.band-slider input[type='range'] { width: 100%; accent-color: var(--accent); }
+.band-ticks { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); }
