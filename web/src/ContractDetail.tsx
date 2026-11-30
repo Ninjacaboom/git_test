@@ -70,12 +70,11 @@ export default function ContractDetail({ contract, unitType, materials, resource
   const pending = subs.filter((s) => s.status === 'Pending').length;
 
   return (
-    <div className="hud-panel contract-detail">
+    <div className="contract-detail">
       <div className="demand-detail-head">
         <h3>
           {contract.material} {contract.hot && <span className="badge hot-badge">HOT</span>}
         </h3>
-        <button type="button" className="hud-btn" onClick={onClose}>Close</button>
       </div>
       <p>
         {qtyLabel(contract.quantity, unitType)} still needed · {contract.minQuality > 0 ? `${contract.minQuality}+ quality` : 'any quality'} ·{' '}

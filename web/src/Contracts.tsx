@@ -74,6 +74,21 @@ export default function Contracts({ current, members }: Props) {
     void load();
   }, []);
 
+  // Close the pop-up with Escape and stop the page scrolling behind it, like the catalogue.
+  useEffect(() => {
+    if (!openId) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [openId]);
+
   const codes = useMemo(() => makeCodes(resources.map((r) => r.name)), [resources]);
   const memberName = (id: string | null) => (id ? (members.find((m) => m.id === id)?.name ?? id) : '');
   const active = contracts.filter((c) => c.status !== 'Done');
@@ -89,7 +104,7 @@ export default function Contracts({ current, members }: Props) {
   const card = (c: Contract) => {
     const mine = current?.id === c.postedByMemberId;
     return (
-      <div key={c.id} className={`card contract-card${c.hot ? ' hot' : ''}${openId === c.id ? ' open' : ''}`}>
+      <div key={c.id} className={`card contract-card${c.hot ? ' hot' : ''}`} role="button" tabIndex={0} onClick={() => setOpenId(c.id)} onKeyDown={(e: { key: string }) => { if (e.key === 'Enter') setOpenId(c.id); }}>
         <div className="contract-top">
           <strong>{c.material}</strong>
           {c.hot && <span className="badge hot-badge">HOT</span>}
@@ -108,8 +123,8 @@ export default function Contracts({ current, members }: Props) {
           {subCounts[c.id] ? `${subCounts[c.id]} offer${subCounts[c.id] > 1 ? 's' : ''}` : 'no offers yet'}
         </div>
         <div className="contract-actions">
-          <button onClick={() => setOpenId(openId === c.id ? null : c.id)}>{openId === c.id ? 'Hide details' : 'Details'}</button>
-          {current && mine && <button onClick={() => run(() => cancelContract(c.id, current.id))}>Cancel</button>}
+          <button onClick={() => setOpenId(c.id)}>Details</button>
+          {current && mine && <button onClick={(e) => { e.stopPropagation(); run(() => cancelContract(c.id, current.id)); }}>Cancel</button>}
         </div>
       </div>
     );
@@ -144,16 +159,23 @@ export default function Contracts({ current, members }: Props) {
       {error && <p className="error">{error}</p>}
 
       {openId && contracts.find((c) => c.id === openId) && (
-        <ContractDetail
-          contract={contracts.find((c) => c.id === openId)!}
-          unitType={unit(contracts.find((c) => c.id === openId)!.material)}
-          materials={materials}
-          resources={resources}
-          current={current}
-          members={members}
-          onChanged={() => void load()}
-          onClose={() => setOpenId(null)}
-        />
+        <div className="modal-backdrop" onClick={() => setOpenId(null)}>
+          <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setOpenId(null)} aria-label="Close">
+              ×
+            </button>
+            <ContractDetail
+              contract={contracts.find((c) => c.id === openId)!}
+              unitType={unit(contracts.find((c) => c.id === openId)!.material)}
+              materials={materials}
+              resources={resources}
+              current={current}
+              members={members}
+              onChanged={() => void load()}
+              onClose={() => setOpenId(null)}
+            />
+          </div>
+        </div>
       )}
 
       <div className="contracts-head">
