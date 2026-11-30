@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getContracts, getLots, getPrices, getResources, type CommodityPrice, type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
-import { findMarketPrice } from './pricing';
+import { getContracts, getLots, getResources,  type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
 import { compact, makeCodes, qtyLabel, toDisplayQty } from './Contracts';
 import { BANDS, bandOf, bandRange } from './quality';
 
@@ -35,7 +34,6 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const [mode, setMode] = useState<'qty' | 'quality'>('qty');
   const holdUntil = useRef(0); // a manual pick holds the view for a while, then the timer carries on
   const [auto, setAuto] = useState(true);
-  const [prices, setPrices] = useState<CommodityPrice[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,7 +59,6 @@ export default function Home({ current, members, squadrons, go }: Props) {
     getContracts().then(setContracts).catch(() => undefined);
     getLots().then(setLots).catch(() => undefined);
     getResources().then(setResources).catch(() => undefined);
-    getPrices().then((s) => setPrices(s.prices)).catch(() => undefined);
   }, []);
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.name ?? id;
@@ -198,8 +195,6 @@ export default function Home({ current, members, squadrons, go }: Props) {
             items: rows.filter((c) => c.minQuality > 0 && bandOf(c.minQuality) === b),
           })),
         ].filter((g) => g.items.length > 0);
-        const market = findMarketPrice(selected, prices);
-        const priceRow = market ? prices.find((p) => p.name === market.name) : undefined;
         return (
           <div className="hud-panel demand-detail">
             <div className="demand-detail-head">
@@ -212,10 +207,8 @@ export default function Home({ current, members, squadrons, go }: Props) {
               <div><small>HIGHEST QUALITY</small><b>{rows.length ? (topQ > 0 ? `${topQ}+` : 'Any') : '—'}</b></div>
               <div><small>AVG REWARD</small><b>{rewards.length ? Math.round(rewards.reduce((a, b) => a + b, 0) / rewards.length).toLocaleString() : '—'}</b></div>
               <div><small>HOT</small><b>{rows.filter((c) => c.hot).length}</b></div>
-              <div><small>UEX AVG / SCU</small><b>{market ? Math.round(market.price).toLocaleString() : '—'}</b></div>
-              <div><small>UEX BEST SELL</small><b>{priceRow?.bestSell ? Math.round(priceRow.bestSell).toLocaleString() : '—'}</b></div>
-              <div><small>TERMINALS</small><b>{market ? market.terminals : '—'}</b></div>
             </div>
+            <QualityChart rows={rows} unitType={unitType} />
             {groups.length === 0 && <p className="muted">No open requests for {selected}.</p>}
             {groups.map((g) => (
               <div key={g.key} className="detail-group">
@@ -240,5 +233,66 @@ export default function Home({ current, members, squadrons, go }: Props) {
         compared with the most wanted material.
       </p>
     </section>
+  );
+}
+
+/** Bar chart of open demand by quality band: quality 500 to 1000 across, quantity up. */
+function QualityChart({ rows, unitType }: { rows: Contract[]; unitType: string }) {
+  const LO = 500;
+  const W = 640;
+  const H = 190;
+  const pad = { l: 46, r: 10, t: 10, b: 26 };
+  const x = (q: number) => pad.l + ((q - LO) / (1000 - LO)) * (W - pad.l - pad.r);
+  const bands = BANDS.filter((b) => b.to > LO);
+  const data = bands.map((b) => {
+    const from = Math.max(b.from, LO);
+    const items = rows.filter((c) => c.minQuality > 0 && bandOf(c.minQuality) === b);
+    return { b, from, qty: toDisplayQty(items.reduce((t, c) => t + c.quantity, 0), unitType), n: items.length };
+  });
+  const any = toDisplayQty(rows.filter((c) => c.minQuality === 0).reduce((t, c) => t + c.quantity, 0), unitType);
+  const max = Math.max(1, ...data.map((d) => d.qty));
+  const step = max <= 5 ? 1 : Math.pow(10, Math.floor(Math.log10(max / 4))) * (max / 4 >= 5 * Math.pow(10, Math.floor(Math.log10(max / 4))) ? 5 : max / 4 >= 2 * Math.pow(10, Math.floor(Math.log10(max / 4))) ? 2 : 1);
+  const top = Math.ceil(max / step) * step;
+  const y = (v: number) => H - pad.b - (v / top) * (H - pad.t - pad.b);
+  const ticks: number[] = [];
+  for (let v = 0; v <= top; v += step) ticks.push(v);
+  const unit = unitType === 'SCU' ? 'cSCU' : 'units';
+
+  return (
+    <div className="quality-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Quantity needed by quality band, in ${unit}`}>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(v)} y2={y(v)} className="qc-grid" />
+            <text x={pad.l - 6} y={y(v) + 4} textAnchor="end" className="qc-text">{v}</text>
+          </g>
+        ))}
+        {data.map((d) => {
+          const x0 = x(d.from);
+          const x1 = d.b.from === 1000 ? x(1000) : x(d.b.to + 1);
+          const w = d.b.from === 1000 ? 8 : Math.max(2, x1 - x0 - 3);
+          const left = d.b.from === 1000 ? x(1000) - 8 : x0 + 1.5;
+          const h = y(0) - y(d.qty);
+          return (
+            <g key={d.b.from}>
+              <rect x={left} y={y(d.qty)} width={w} height={Math.max(0, h)} fill={d.b.color} rx="2" opacity={d.qty ? 1 : 0.25}>
+                <title>{`${bandRange(d.b, 501)}: ${d.qty} ${unit} in ${d.n} request${d.n === 1 ? '' : 's'}`}</title>
+              </rect>
+              {d.qty > 0 && (
+                <text x={left + w / 2} y={y(d.qty) - 4} textAnchor="middle" className="qc-text">{d.qty}</text>
+              )}
+            </g>
+          );
+        })}
+        {[500, 600, 700, 800, 900, 950, 1000].map((q) => (
+          <text key={q} x={x(q)} y={H - 8} textAnchor="middle" className="qc-text">{q}</text>
+        ))}
+        <text x={12} y={H / 2} className="qc-text" transform={`rotate(-90 12 ${H / 2})`} textAnchor="middle">{unit}</text>
+      </svg>
+      <p className="muted small">
+        Quantity needed at each minimum-quality band (quality across, {unit} up).
+        {any > 0 && ` Plus ${any} ${unit} that accept any quality.`}
+      </p>
+    </div>
   );
 }

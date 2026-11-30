@@ -3222,3 +3222,7 @@ html::after {
 .detail-row { grid-template-columns: 3rem 1fr auto auto; }
 .detail-row.hot small { color: #ff6b6b; }
 .detail-row.top { background: rgba(79, 195, 247, 0.08); box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+.quality-chart { margin: 10px 0; }
+.quality-chart svg { width: 100%; max-width: 720px; height: auto; display: block; }
+.qc-grid { stroke: rgba(70, 140, 210, 0.2); stroke-width: 1; }
+.qc-text { fill: var(--muted); font-size: 10px; }
