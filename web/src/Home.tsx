@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getContracts, getLots, getResources,  type Contract, type Lot, type Member, type Resource, type Squadron } from './api';
+import { getContracts, getDeliveries, getLots, getResources,  type Contract, type Delivery, type Lot, type Member, type Resource, type Squadron } from './api';
 import { compact, makeCodes, qtyLabel, toDisplayQty } from './Contracts';
 import { BANDS, bandOf, bandRange } from './quality';
 
@@ -34,6 +34,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const [mode, setMode] = useState<'qty' | 'quality'>('qty');
   const holdUntil = useRef(0); // a manual pick holds the view for a while, then the timer carries on
   const [auto, setAuto] = useState(true);
+  const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [range, setRange] = useState<7 | 30 | 90>(30);
   const [selected, setSelected] = useState<string | null>(null);
 
@@ -59,6 +60,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
   useEffect(() => {
     getContracts().then(setContracts).catch(() => undefined);
     getLots().then(setLots).catch(() => undefined);
+    getDeliveries().then(setDeliveries).catch(() => undefined);
     getResources().then(setResources).catch(() => undefined);
   }, []);
 
@@ -184,7 +186,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
         const res = resources.find((r) => r.name === selected);
         const rows = open.filter((c) => c.material === selected).sort((a, b) => b.minQuality - a.minQuality);
         const unitType = res?.unitType ?? 'SCU';
-        const done = contracts.filter((c) => c.material === selected && c.status === 'Done');
+        const done = deliveries.filter((d) => d.material === selected);
         const total = rows.reduce((t, c) => t + c.quantity, 0);
         const rewards = rows.filter((c) => c.rewardPerUnit).map((c) => c.rewardPerUnit as number);
         const topQ = Math.max(0, ...rows.map((c) => c.minQuality));
@@ -224,7 +226,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
                 kind="bar"
                 days={range}
                 done={done}
-                value={(items) => items.reduce((t, c) => t + toDisplayQty(c.quantity, unitType), 0)}
+                value={(items) => items.reduce((t, d) => t + toDisplayQty(d.quantity, unitType), 0)}
               />
               <TimeChart
                 title="Average payment"
@@ -233,9 +235,9 @@ export default function Home({ current, members, squadrons, go }: Props) {
                 days={range}
                 done={done}
                 value={(items) => {
-                  const paid = items.filter((c) => c.rewardPerUnit);
-                  const q = paid.reduce((t, c) => t + c.quantity, 0);
-                  return q ? paid.reduce((t, c) => t + (c.rewardPerUnit as number) * c.quantity, 0) / q : null;
+                  const paid = items.filter((d) => d.pricePerUnit);
+                  const q = paid.reduce((t, d) => t + d.quantity, 0);
+                  return q ? paid.reduce((t, d) => t + (d.pricePerUnit as number) * d.quantity, 0) / q : null;
                 }}
               />
             </div>
@@ -333,8 +335,8 @@ function TimeChart(props: {
   sub: string;
   kind: 'bar' | 'line';
   days: number;
-  done: Contract[];
-  value: (items: Contract[]) => number | null;
+  done: Delivery[];
+  value: (items: Delivery[]) => number | null;
 }) {
   const W = 300;
   const H = 190;
@@ -346,10 +348,10 @@ function TimeChart(props: {
   const start = end - n * bucketDays * DAY;
   const buckets = Array.from({ length: n }, (_, i) => ({
     t: start + i * bucketDays * DAY,
-    items: [] as Contract[],
+    items: [] as Delivery[],
   }));
   for (const c of props.done) {
-    const t = new Date(c.completedAt ?? c.postedAt).getTime();
+    const t = new Date(c.completedAt).getTime();
     const i = Math.floor((t - start) / (bucketDays * DAY));
     if (i >= 0 && i < n) buckets[i].items.push(c);
   }
@@ -393,7 +395,7 @@ function TimeChart(props: {
         <text x={pad.l} y={H - 8} className="qc-text">{label(start)}</text>
         <text x={W - pad.r} y={H - 8} textAnchor="end" className="qc-text">{label(end)}</text>
       </svg>
-      {total === 0 && <p className="muted small">No delivered contracts in this time frame yet.</p>}
+      {total === 0 && <p className="muted small">No confirmed hand-overs in this time frame yet.</p>}
     </div>
   );
 }

@@ -236,6 +236,121 @@ app.MapDelete("/api/contracts/{id}", (string id, string memberId) =>
     return contracts.Remove(id) ? Results.NoContent() : Results.NotFound();
 });
 
+// ---- Interest, offers, chat and confirmed deliveries on contracts ----
+var trades = new TradeStore(Path.Combine(app.Environment.ContentRootPath, "App_Data", "trades.json"));
+
+// Toggle "I'm actively looking for this" on a contract. Body: { "memberId": "m-ash" }
+app.MapPost("/api/contracts/{id}/interest", (string id, MemberAction action) =>
+{
+    if (contracts.Get(id) is not { } contract) return Results.NotFound();
+    if (Org.FindMember(action.MemberId) is null) return Results.BadRequest(new { error = "Unknown member." });
+    if (contract.PostedByMemberId == action.MemberId)
+        return Results.BadRequest(new { error = "You posted this contract." });
+    if (contract.Status != ContractStatuses.Open)
+        return Results.BadRequest(new { error = "This contract is no longer open." });
+    return Results.Ok(contracts.Update(id, c =>
+    {
+        var list = new List<string>(c.InterestedMemberIds ?? []);
+        if (!list.Remove(action.MemberId)) list.Add(action.MemberId);
+        return c with { InterestedMemberIds = list };
+    }));
+});
+
+// Offers on one contract (newest first). Add ?memberId= on /api/submissions for everything a member is part of.
+app.MapGet("/api/contracts/{id}/submissions", (string id) => trades.Submissions(id, null));
+app.MapGet("/api/submissions", (string? memberId) => trades.Submissions(null, memberId));
+
+// Body: { "supplierMemberId": "m-ash", "quantity": 0.5, "quality": 874, "pricePerUnit": 5000, "message": "optional" }
+// Quantity is in SCU. This opens the chat with the requester.
+app.MapPost("/api/contracts/{id}/submissions", (string id, NewSubmission input) =>
+{
+    if (contracts.Get(id) is not { } contract) return Results.NotFound();
+    if (Org.FindMember(input.SupplierMemberId) is null) return Results.BadRequest(new { error = "Unknown member." });
+    if (contract.PostedByMemberId == input.SupplierMemberId)
+        return Results.BadRequest(new { error = "You cannot supply your own contract." });
+    if (contract.Status != ContractStatuses.Open)
+        return Results.BadRequest(new { error = "This contract is no longer open." });
+    if (!(input.Quantity > 0) || input.Quantity > contract.Quantity + 0.0001)
+        return Results.BadRequest(new { error = "Offer more than 0 and no more than the contract still needs." });
+    if (input.Quality is < 0 or > 1000) return Results.BadRequest(new { error = "Quality must be 0-1000." });
+    if (input.PricePerUnit is < 0) return Results.BadRequest(new { error = "Price cannot be negative." });
+
+    var messages = new List<ChatMessage>();
+    var text = string.IsNullOrWhiteSpace(input.Message) ? null : input.Message.Trim();
+    if (text is { Length: > 500 }) return Results.BadRequest(new { error = "Message can be at most 500 characters." });
+    if (text is not null) messages.Add(new ChatMessage(input.SupplierMemberId, text, DateTime.UtcNow));
+
+    var submission = new Submission(
+        Guid.NewGuid().ToString("N")[..8],
+        contract.Id,
+        contract.Material,
+        input.Quantity,
+        input.Quality,
+        input.PricePerUnit ?? contract.RewardPerUnit,
+        input.SupplierMemberId,
+        contract.PostedByMemberId,
+        SubmissionStatuses.Pending,
+        messages,
+        DateTime.UtcNow,
+        null);
+    return Results.Created($"/api/submissions/{submission.Id}", trades.Add(submission));
+});
+
+// Add a line to the chat. Only the supplier and the requester can write, and only while it is pending.
+app.MapPost("/api/submissions/{id}/messages", (string id, NewChatMessage input) =>
+{
+    if (trades.Get(id) is not { } sub) return Results.NotFound();
+    if (input.MemberId != sub.SupplierMemberId && input.MemberId != sub.RequesterMemberId)
+        return Results.BadRequest(new { error = "Only the two people involved can chat." });
+    if (sub.Status != SubmissionStatuses.Pending)
+        return Results.BadRequest(new { error = "This offer is closed." });
+    var text = input.Text?.Trim();
+    if (string.IsNullOrEmpty(text) || text.Length > 500)
+        return Results.BadRequest(new { error = "Message must be 1-500 characters." });
+    return Results.Ok(trades.Update(id, s => s with { Messages = [.. s.Messages, new ChatMessage(input.MemberId, text, DateTime.UtcNow)] }));
+});
+
+// The requester confirms the in-game hand-over happened. The delivered amount comes off the contract,
+// and the contract is done when nothing is left. Body: { "memberId": "...", "quantity": 0.5 (optional, SCU) }
+app.MapPost("/api/submissions/{id}/confirm", (string id, ConfirmSubmission input) =>
+{
+    if (trades.Get(id) is not { } sub) return Results.NotFound();
+    if (sub.RequesterMemberId != input.MemberId)
+        return Results.BadRequest(new { error = "Only the member who posted the contract can confirm." });
+    if (sub.Status != SubmissionStatuses.Pending)
+        return Results.BadRequest(new { error = "This offer is already closed." });
+    if (contracts.Get(sub.ContractId) is not { } contract || contract.Status != ContractStatuses.Open)
+        return Results.BadRequest(new { error = "The contract is no longer open." });
+
+    var received = Math.Min(input.Quantity ?? sub.Quantity, contract.Quantity);
+    if (!(received > 0)) return Results.BadRequest(new { error = "Quantity received must be more than 0." });
+
+    var now = DateTime.UtcNow;
+    var left = Math.Round(contract.Quantity - received, 4);
+    contracts.Update(contract.Id, c => left <= 0.0001
+        ? c with { Quantity = 0, Status = ContractStatuses.Done, CompletedAt = now }
+        : c with { Quantity = left });
+    trades.AddDelivery(new Delivery(
+        Guid.NewGuid().ToString("N")[..8], contract.Id, contract.Material, received,
+        sub.PricePerUnit, sub.SupplierMemberId, sub.RequesterMemberId, now));
+    return Results.Ok(trades.Update(id, s => s with { Quantity = received, Status = SubmissionStatuses.Confirmed, ConfirmedAt = now }));
+});
+
+// The requester turns an offer down, or the supplier takes it back.
+app.MapPost("/api/submissions/{id}/decline", (string id, MemberAction action) =>
+{
+    if (trades.Get(id) is not { } sub) return Results.NotFound();
+    if (action.MemberId != sub.RequesterMemberId && action.MemberId != sub.SupplierMemberId)
+        return Results.BadRequest(new { error = "Only the two people involved can close this." });
+    if (sub.Status != SubmissionStatuses.Pending)
+        return Results.BadRequest(new { error = "This offer is already closed." });
+    var status = action.MemberId == sub.RequesterMemberId ? SubmissionStatuses.Declined : SubmissionStatuses.Cancelled;
+    return Results.Ok(trades.Update(id, s => s with { Status = status }));
+});
+
+// Confirmed hand-overs, for the charts. Example: /api/deliveries?material=Copper
+app.MapGet("/api/deliveries", (string? material) => trades.Deliveries(material));
+
 // ---- Commodity prices from UEX (what terminals pay per SCU), fetched at most once a day ----
 // The access token is read from the "Uex:Token" setting (see README), never stored in code.
 var uex = new UexPrices(

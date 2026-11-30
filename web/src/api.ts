@@ -251,6 +251,8 @@ export type Contract = {
   claimedByMemberId: string | null;
   /** When it was marked delivered (null until then, and for contracts finished before this was recorded). */
   completedAt?: string | null;
+  /** Members who said they are actively looking for this. */
+  interestedMemberIds?: string[] | null;
   hot: boolean;
   notes: string | null;
 };
@@ -290,3 +292,64 @@ export async function cancelContract(id: string, memberId: string): Promise<void
   const res = await fetch(`/api/contracts/${encodeURIComponent(id)}?memberId=${encodeURIComponent(memberId)}`, { method: 'DELETE' });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
 }
+
+// ---- Interest, offers, chat and deliveries ----
+
+export type ChatMessage = { memberId: string; text: string; at: string };
+export type SubmissionStatus = 'Pending' | 'Confirmed' | 'Declined' | 'Cancelled';
+
+export type Submission = {
+  id: string;
+  contractId: string;
+  material: string;
+  /** SCU (or units for harvestables). */
+  quantity: number;
+  quality: number | null;
+  pricePerUnit: number | null;
+  supplierMemberId: string;
+  requesterMemberId: string;
+  status: SubmissionStatus;
+  messages: ChatMessage[];
+  createdAt: string;
+  confirmedAt: string | null;
+};
+
+export type Delivery = {
+  id: string;
+  contractId: string;
+  material: string;
+  quantity: number;
+  pricePerUnit: number | null;
+  supplierMemberId: string;
+  requesterMemberId: string;
+  completedAt: string;
+};
+
+const postJson = <T>(url: string, body: unknown) =>
+  request<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+export const toggleInterest = (contractId: string, memberId: string) =>
+  postJson<Contract>(`/api/contracts/${encodeURIComponent(contractId)}/interest`, { memberId });
+
+export const getContractSubmissions = (contractId: string) =>
+  request<Submission[]>(`/api/contracts/${encodeURIComponent(contractId)}/submissions`);
+
+export const createSubmission = (
+  contractId: string,
+  s: { supplierMemberId: string; quantity: number; quality: number | null; pricePerUnit: number | null; message: string | null },
+) => postJson<Submission>(`/api/contracts/${encodeURIComponent(contractId)}/submissions`, s);
+
+export const sendChatMessage = (id: string, memberId: string, text: string) =>
+  postJson<Submission>(`/api/submissions/${encodeURIComponent(id)}/messages`, { memberId, text });
+
+export const confirmSubmission = (id: string, memberId: string, quantity: number | null) =>
+  postJson<Submission>(`/api/submissions/${encodeURIComponent(id)}/confirm`, { memberId, quantity });
+
+export const declineSubmission = (id: string, memberId: string) =>
+  postJson<Submission>(`/api/submissions/${encodeURIComponent(id)}/decline`, { memberId });
+
+export const getDeliveries = (material?: string) =>
+  request<Delivery[]>(`/api/deliveries${material ? `?material=${encodeURIComponent(material)}` : ''}`);
+
+export const getSubmissions = (memberId?: string) =>
+  request<Submission[]>(`/api/submissions${memberId ? `?memberId=${encodeURIComponent(memberId)}` : ''}`);

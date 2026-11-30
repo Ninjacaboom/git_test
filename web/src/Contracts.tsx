@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   cancelContract,
-  claimContract,
-  completeContract,
   createContract,
   getContracts,
   getMaterials,
+  getSubmissions,
   type Material,
   getPrices,
   getResources,
-  releaseContract,
   type CommodityPrice,
   type Contract,
   type Member,
@@ -38,11 +36,9 @@ export function makeCodes(names: string[]): Map<string, string> {
   return out;
 }
 
-/** Ores and metals are counted in cSCU (1 SCU = 100 cSCU); harvestables in units. Stored quantity stays in SCU. */
-export const isScu = (unitType: string) => unitType === 'SCU';
-export const toDisplayQty = (stored: number, unitType: string) => (isScu(unitType) ? Math.round(stored * 100) : stored);
-export const fromDisplayQty = (shown: number, unitType: string) => (isScu(unitType) ? shown / 100 : shown);
-export const qtyLabel = (stored: number, unitType: string) => `${toDisplayQty(stored, unitType)} ${isScu(unitType) ? 'cSCU' : 'units'}`;
+export { isScu, toDisplayQty, fromDisplayQty, qtyLabel } from './units';
+import { isScu, fromDisplayQty, qtyLabel } from './units';
+import ContractDetail from './ContractDetail';
 
 export function compact(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
@@ -58,10 +54,17 @@ export default function Contracts({ current, members }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [subCounts, setSubCounts] = useState<Record<string, number>>({});
 
   const load = () =>
-    getContracts()
-      .then(setContracts)
+    Promise.all([getContracts(), getSubmissions()])
+      .then(([cs, subs]) => {
+        setContracts(cs);
+        const n: Record<string, number> = {};
+        for (const s of subs) if (s.status === 'Pending') n[s.contractId] = (n[s.contractId] ?? 0) + 1;
+        setSubCounts(n);
+      })
       .catch((e: Error) => setError(e.message));
 
   useEffect(() => {
@@ -85,9 +88,8 @@ export default function Contracts({ current, members }: Props) {
 
   const card = (c: Contract) => {
     const mine = current?.id === c.postedByMemberId;
-    const claimedByMe = current?.id === c.claimedByMemberId;
     return (
-      <div key={c.id} className={`card contract-card${c.hot ? ' hot' : ''}`}>
+      <div key={c.id} className={`card contract-card${c.hot ? ' hot' : ''}${openId === c.id ? ' open' : ''}`}>
         <div className="contract-top">
           <strong>{c.material}</strong>
           {c.hot && <span className="badge hot-badge">HOT</span>}
@@ -100,16 +102,15 @@ export default function Contracts({ current, members }: Props) {
         {c.notes && <div className="muted">{c.notes}</div>}
         <div className="muted">
           Posted by {memberName(c.postedByMemberId)}
-          {c.claimedByMemberId && ` · picked up by ${memberName(c.claimedByMemberId)}`}
         </div>
-        {current && (
-          <div className="contract-actions">
-            {c.status === 'Open' && !mine && <button onClick={() => run(() => claimContract(c.id, current.id))}>I can supply this</button>}
-            {c.status === 'Claimed' && claimedByMe && <button onClick={() => run(() => releaseContract(c.id, current.id))}>Put back</button>}
-            {c.status === 'Claimed' && mine && <button onClick={() => run(() => completeContract(c.id, current.id))}>Mark delivered</button>}
-            {mine && <button onClick={() => run(() => cancelContract(c.id, current.id))}>Cancel</button>}
-          </div>
-        )}
+        <div className="muted">
+          {(c.interestedMemberIds?.length ?? 0) > 0 && `${c.interestedMemberIds!.length} looking · `}
+          {subCounts[c.id] ? `${subCounts[c.id]} offer${subCounts[c.id] > 1 ? 's' : ''}` : 'no offers yet'}
+        </div>
+        <div className="contract-actions">
+          <button onClick={() => setOpenId(openId === c.id ? null : c.id)}>{openId === c.id ? 'Hide details' : 'Details'}</button>
+          {current && mine && <button onClick={() => run(() => cancelContract(c.id, current.id))}>Cancel</button>}
+        </div>
       </div>
     );
   };
@@ -141,6 +142,19 @@ export default function Contracts({ current, members }: Props) {
       </p>
 
       {error && <p className="error">{error}</p>}
+
+      {openId && contracts.find((c) => c.id === openId) && (
+        <ContractDetail
+          contract={contracts.find((c) => c.id === openId)!}
+          unitType={unit(contracts.find((c) => c.id === openId)!.material)}
+          materials={materials}
+          resources={resources}
+          current={current}
+          members={members}
+          onChanged={() => void load()}
+          onClose={() => setOpenId(null)}
+        />
+      )}
 
       <div className="contracts-head">
         <h2>Hot acquisitions</h2>
