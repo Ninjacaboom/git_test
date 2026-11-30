@@ -3226,3 +3226,9 @@ html::after {
 .quality-chart svg { width: 100%; max-width: 720px; height: auto; display: block; }
 .qc-grid { stroke: rgba(70, 140, 210, 0.2); stroke-width: 1; }
 .qc-text { fill: var(--muted); font-size: 10px; }
+.chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; align-items: start; }
+.chart-row .quality-chart svg { max-width: none; }
+.chart-title { font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px; }
+.range-bar { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 0.85rem; }
+.range-bar button { background: transparent; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); padding: 2px 12px; cursor: pointer; }
+.range-bar button.on { color: var(--text); border-color: var(--accent); }

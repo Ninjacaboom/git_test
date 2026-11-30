@@ -249,6 +249,8 @@ export type Contract = {
   postedAt: string;
   status: ContractStatus;
   claimedByMemberId: string | null;
+  /** When it was marked delivered (null until then, and for contracts finished before this was recorded). */
+  completedAt?: string | null;
   hot: boolean;
   notes: string | null;
 };

@@ -34,6 +34,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
   const [mode, setMode] = useState<'qty' | 'quality'>('qty');
   const holdUntil = useRef(0); // a manual pick holds the view for a while, then the timer carries on
   const [auto, setAuto] = useState(true);
+  const [range, setRange] = useState<7 | 30 | 90>(30);
   const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
@@ -183,6 +184,7 @@ export default function Home({ current, members, squadrons, go }: Props) {
         const res = resources.find((r) => r.name === selected);
         const rows = open.filter((c) => c.material === selected).sort((a, b) => b.minQuality - a.minQuality);
         const unitType = res?.unitType ?? 'SCU';
+        const done = contracts.filter((c) => c.material === selected && c.status === 'Done');
         const total = rows.reduce((t, c) => t + c.quantity, 0);
         const rewards = rows.filter((c) => c.rewardPerUnit).map((c) => c.rewardPerUnit as number);
         const topQ = Math.max(0, ...rows.map((c) => c.minQuality));
@@ -208,7 +210,35 @@ export default function Home({ current, members, squadrons, go }: Props) {
               <div><small>AVG REWARD</small><b>{rewards.length ? Math.round(rewards.reduce((a, b) => a + b, 0) / rewards.length).toLocaleString() : '—'}</b></div>
               <div><small>HOT</small><b>{rows.filter((c) => c.hot).length}</b></div>
             </div>
-            <QualityChart rows={rows} unitType={unitType} />
+            <div className="range-bar">
+              <span className="muted">Time frame</span>
+              {([7, 30, 90] as const).map((d) => (
+                <button key={d} type="button" className={range === d ? 'on' : ''} onClick={() => setRange(d)}>{d} days</button>
+              ))}
+            </div>
+            <div className="chart-row">
+              <QualityChart rows={rows} unitType={unitType} />
+              <TimeChart
+                title="Contributed"
+                sub={`${unitType === 'SCU' ? 'cSCU' : 'units'} delivered`}
+                kind="bar"
+                days={range}
+                done={done}
+                value={(items) => items.reduce((t, c) => t + toDisplayQty(c.quantity, unitType), 0)}
+              />
+              <TimeChart
+                title="Average payment"
+                sub={`aUEC per ${unitType === 'SCU' ? 'SCU' : 'unit'}`}
+                kind="line"
+                days={range}
+                done={done}
+                value={(items) => {
+                  const paid = items.filter((c) => c.rewardPerUnit);
+                  const q = paid.reduce((t, c) => t + c.quantity, 0);
+                  return q ? paid.reduce((t, c) => t + (c.rewardPerUnit as number) * c.quantity, 0) / q : null;
+                }}
+              />
+            </div>
             {groups.length === 0 && <p className="muted">No open requests for {selected}.</p>}
             {groups.map((g) => (
               <div key={g.key} className="detail-group">
@@ -295,4 +325,81 @@ function QualityChart({ rows, unitType }: { rows: Contract[]; unitType: string }
       </p>
     </div>
   );
+}
+
+/** Completed contracts grouped into time buckets (days, or weeks for 90 days), drawn as bars or a line. */
+function TimeChart(props: {
+  title: string;
+  sub: string;
+  kind: 'bar' | 'line';
+  days: number;
+  done: Contract[];
+  value: (items: Contract[]) => number | null;
+}) {
+  const W = 300;
+  const H = 190;
+  const pad = { l: 40, r: 8, t: 10, b: 26 };
+  const bucketDays = props.days > 30 ? 7 : 1;
+  const n = Math.ceil(props.days / bucketDays);
+  const DAY = 86400000;
+  const end = Date.now();
+  const start = end - n * bucketDays * DAY;
+  const buckets = Array.from({ length: n }, (_, i) => ({
+    t: start + i * bucketDays * DAY,
+    items: [] as Contract[],
+  }));
+  for (const c of props.done) {
+    const t = new Date(c.completedAt ?? c.postedAt).getTime();
+    const i = Math.floor((t - start) / (bucketDays * DAY));
+    if (i >= 0 && i < n) buckets[i].items.push(c);
+  }
+  const vals = buckets.map((b) => (b.items.length ? props.value(b.items) : null));
+  const max = Math.max(1, ...vals.map((v) => v ?? 0));
+  const top = niceTop(max);
+  const x = (i: number) => pad.l + ((i + 0.5) / n) * (W - pad.l - pad.r);
+  const y = (v: number) => H - pad.b - (v / top) * (H - pad.t - pad.b);
+  const bw = Math.max(2, ((W - pad.l - pad.r) / n) * 0.7);
+  const label = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const points = vals.map((v, i) => (v === null ? null : { x: x(i), y: y(v), v, i })).filter((p) => p !== null);
+  const total = props.done.length;
+
+  return (
+    <div className="quality-chart">
+      <div className="chart-title"><b>{props.title}</b> <span className="muted">{props.sub}</span></div>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${props.title}, ${props.sub}`}>
+        {[0, 0.5, 1].map((f) => (
+          <g key={f}>
+            <line x1={pad.l} x2={W - pad.r} y1={y(top * f)} y2={y(top * f)} className="qc-grid" />
+            <text x={pad.l - 5} y={y(top * f) + 4} textAnchor="end" className="qc-text">{Math.round(top * f).toLocaleString()}</text>
+          </g>
+        ))}
+        {props.kind === 'bar' &&
+          vals.map((v, i) =>
+            v ? (
+              <rect key={i} x={x(i) - bw / 2} y={y(v)} width={bw} height={y(0) - y(v)} rx="2" fill="var(--accent)">
+                <title>{`${label(buckets[i].t)}: ${Math.round(v).toLocaleString()}`}</title>
+              </rect>
+            ) : null,
+          )}
+        {props.kind === 'line' && points.length > 1 && (
+          <polyline fill="none" stroke="#5eead4" strokeWidth="2" points={points.map((p) => `${p.x},${p.y}`).join(' ')} />
+        )}
+        {props.kind === 'line' &&
+          points.map((p) => (
+            <circle key={p.i} cx={p.x} cy={p.y} r="3.5" fill="#5eead4">
+              <title>{`${label(buckets[p.i].t)}: ${Math.round(p.v).toLocaleString()}`}</title>
+            </circle>
+          ))}
+        <text x={pad.l} y={H - 8} className="qc-text">{label(start)}</text>
+        <text x={W - pad.r} y={H - 8} textAnchor="end" className="qc-text">{label(end)}</text>
+      </svg>
+      {total === 0 && <p className="muted small">No delivered contracts in this time frame yet.</p>}
+    </div>
+  );
+}
+
+function niceTop(max: number): number {
+  const m = Math.pow(10, Math.floor(Math.log10(max)));
+  const f = max / m;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m;
 }

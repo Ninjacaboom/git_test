@@ -224,7 +224,7 @@ app.MapPost("/api/contracts/{id}/complete", (string id, MemberAction action) =>
         return Results.BadRequest(new { error = "Only the member who posted it can mark it done." });
     if (contract.Status != ContractStatuses.Claimed)
         return Results.BadRequest(new { error = "Only a picked-up contract can be marked done." });
-    return Results.Ok(contracts.Update(id, c => c with { Status = ContractStatuses.Done }));
+    return Results.Ok(contracts.Update(id, c => c with { Status = ContractStatuses.Done, CompletedAt = DateTime.UtcNow }));
 });
 
 // Take an open contract off the board (only the member who posted it).

@@ -18,7 +18,8 @@ public record Contract(
     string Status,
     string? ClaimedByMemberId,
     bool Hot,
-    string? Notes);
+    string? Notes,
+    DateTime? CompletedAt = null);
 
 /// <summary>Body for posting a contract. Whoever is posting it is PostedByMemberId.</summary>
 public record NewContract(
